@@ -37,9 +37,12 @@ testa sozinho com `ferramentas/roda.js`.
 | Memória em processos longos | Relatório e reindexação podem tomar a memória do cache; as buscas seguintes o repovoam | Simplicidade |
 | Ordenação | External merge sort genérico; se tudo couber, termina na primeira passada sem arquivo temporário | Não contar com a RAM |
 | Agregação | Map-reduce sem paralelismo: agrega em árvore red-black na memória; quando enche, grava um bloco ordenado de agregados parciais e esvazia; no fim, intercala os blocos combinando chaves iguais | A memória guarda grupos, não vendas; datas chegam em ordem e degenerariam uma binária simples |
-| Red-black | Sem remoção (só inserir, achar, percorrer em ordem, esvaziar) | A agregação não remove |
+| Red-black | Completa, com remoção; usada na agregação e para localizar páginas no cache | Uma estrutura só para os dois usos |
+| Gravação | Toda alteração vai para o disco na hora, de forma síncrona; o cache nunca guarda algo que só exista na memória | É um banco de dados |
+| Limites | Nenhum limite nem ajuste baseado em volume de dados presumido; o que varia fica na config | O programa é agnóstico |
+| Estatísticas | O sistema mantém as do cache e, numa tela, sugere aumentar ou diminuir cada um | Ajuste orientado, decidido pelo usuário |
 | Coleções | Só criar a que uma etapa for usar | Não recriar o `java.util` |
-| Reindexação | Opção de menu, sem gatilho automático; reconstrói a partir dos dados | Uso da época; recupera índice corrompido |
+| Reindexação | Opção de menu, sem gatilho automático; reinsere na B+Tree tudo que não foi excluído, a partir dos dados | Uso da época; recupera índice corrompido |
 | Vendas | Um arquivo por mês, denormalizado | Mantido do projeto anterior |
 | Dinheiro | Centavos inteiros: `LongInt` em preços; totais em `Real` com centavos inteiros | `SINGLE` perde centavos; `LongInt` vai até R$ 21,4 milhões |
 | Validação de CPF e código de barras | Fica para a etapa dos cadastros | O foco são as estruturas |
@@ -47,12 +50,16 @@ testa sozinho com `ferramentas/roda.js`.
 ### Propostas do Claude, ainda sem confirmação explícita do usuário
 
 - Dados e índice em arquivos separados (a B+Tree guarda chave e RRN).
-- Localizar a página no cache: hash (recomendado pelo Claude) ou a red-black da
-  agregação, que então precisaria também de remoção. **A decidir.**
-- Páginas gravadas no disco na hora (write-through), para o cache poder ser
-  descartado a qualquer momento.
+- Remoção simples na B+Tree: tirar a chave da folha, sem fundir nós; a reindexação
+  compacta. Necessária para corrigir uma chave digitada errada.
+- Marca de "alteração em andamento" no cabeçalho do índice: se estiver ligada ao
+  abrir, houve queda no meio de um split, e o sistema oferece reindexar.
+- Durante a reindexação, não forçar cada gravação; só ao final.
+- Red-black escrita a partir do algoritmo publicado, sem traduzir a TreeMap do
+  OpenJDK (GPLv2 com Classpath Exception; tradução seria obra derivada).
 - Config: mínimo de 8 páginas; se não couber na memória, reduzir e avisar.
-- Tela com a taxa de acerto de cada cache, para orientar o ajuste.
+- Para as sugestões: guardar os números das últimas páginas descartadas (sem o
+  conteúdo). Se elas são pedidas de novo, um cache maior teria ajudado.
 - Descarte do cache pelo algoritmo do relógio, com marca de página presa
   (evita descartar o nó que está sendo dividido).
 - Ordenar ponteiros para os registros, em vez de mover registros.
