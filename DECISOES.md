@@ -1,15 +1,16 @@
 # Lojinha em Turbo Pascal 5.5: decisões e ponto de retomada
 
-Registrado em 2026-12-25. Fase: planejamento encerrado, nenhum código do sistema escrito.
+Registrado em 2026-12-25. Fase: implementação; prontos: unit de testes e red-black.
 
 Antecessor em QBasic: https://github.com/EdyKnopfler/retrocomputing-qbasic
 (docs com regras de negócio e histórico; protótipos em `testes/`).
 
 ## Como retomar
 
-1. Criar o repositório novo e pôr este arquivo nele.
-2. Responder às perguntas em aberto (abaixo).
-3. Começar pela etapa 1 do plano.
+- `fontes/`: units do sistema. `testes/`: um programa `T_*.PAS` por módulo.
+- Disquete: `ferramentas/disquete.sh saida.img fontes/*.PAS testes/*`
+- No 286, com o disquete em B: `testa t_rb` compila e roda todos os casos;
+  depois, `t_rb 5` roda só o quinto. O resultado também fica em `T_RB.LOG`.
 
 Ciclo de trabalho: o usuário dá o objetivo de cada etapa, os dois planejam e o
 Claude implementa. O Claude edita e gera imagens de disquete; o usuário roda na
@@ -39,6 +40,7 @@ testa sozinho com `ferramentas/roda.js`.
 | Agregação | Map-reduce sem paralelismo: agrega em árvore red-black na memória; quando enche, grava um bloco ordenado de agregados parciais e esvazia; no fim, intercala os blocos combinando chaves iguais | A memória guarda grupos, não vendas; datas chegam em ordem e degenerariam uma binária simples |
 | Red-black | Completa, com remoção; usada na agregação e para localizar páginas no cache | Uma estrutura só para os dois usos |
 | Gravação | Toda alteração vai para o disco na hora, de forma síncrona; o cache nunca guarda algo que só exista na memória | É um banco de dados |
+| Páginas descartadas | Vetor circular com os números das últimas descartadas (4 bytes cada, busca linear só quando a página não está no cache) | Distingue "um cache maior ajudaria" de "as buscas são espalhadas" |
 | Limites | Nenhum limite nem ajuste baseado em volume de dados presumido; o que varia fica na config | O programa é agnóstico |
 | Estatísticas | O sistema mantém as do cache e, numa tela, sugere aumentar ou diminuir cada um | Ajuste orientado, decidido pelo usuário |
 | Coleções | Só criar a que uma etapa for usar | Não recriar o `java.util` |
@@ -55,15 +57,10 @@ testa sozinho com `ferramentas/roda.js`.
 - Marca de "alteração em andamento" no cabeçalho do índice: se estiver ligada ao
   abrir, houve queda no meio de um split, e o sistema oferece reindexar.
 - Durante a reindexação, não forçar cada gravação; só ao final.
-- Red-black escrita a partir do algoritmo publicado. A TreeMap do OpenJDK (GPLv2
-  com Classpath Exception) serve de referência e de gabarito nos testes: mesmas
-  operações nas duas, mesmo conteúdo em ordem.
 - Config: mínimo de 8 páginas; se não couber na memória, reduzir e avisar.
 - Sugestões do cache, primeira versão: contadores simples (acertos, leituras,
   trocas, máximo de páginas ocupadas). Nunca encheu: pode diminuir. Cheio e
   trocando muito: pode aumentar.
-- Refinamento opcional: vetor circular com os números das últimas páginas
-  descartadas (4 bytes cada, busca linear só quando a página não está no cache).
 - Descarte do cache pelo algoritmo do relógio, com marca de página presa
   (evita descartar o nó que está sendo dividido).
 - Ordenar ponteiros para os registros, em vez de mover registros.
@@ -85,6 +82,15 @@ Na ordenação são uns 78 us por comparação, e só uns 22 são da chamada: o 
 principalmente mover registros e calcular posições.
 
 `GEN` e `INST` são exemplos: ordenação genérica com objetos e com record + `Ctx`.
+
+## Red-black: como foi testada (2026-12-25)
+
+- 16 casos em `testes/T_RB.PAS`, todos passando no TP 5.5.
+- Comparada com uma tradução da `java.util.TreeMap` (OpenJDK, GPLv2 com Classpath
+  Exception) em 6.000 operações sorteadas: mesmo conteúdo, formato e cores. A
+  tradução **não fica neste repositório**; o usuário guarda à parte.
+- Oito defeitos plantados de propósito na unit: os testes acusaram todos.
+- Cada nó gasta 14 bytes além da chave e do valor.
 
 ## Do projeto anterior
 
@@ -108,7 +114,7 @@ principalmente mover registros e calcular posições.
 
 Cada etapa termina com um teste que roda sozinho e grava o resultado em texto.
 
-1. Base: tipos, dinheiro, chaves, unit de testes
+1. Base: unit de testes (pronta), comparação de chaves (pronta), red-black (pronta), dinheiro
 2. Arquivo de registros e cache de páginas (testar também com cache de 3 páginas)
 3. B+Tree
 4. External sort e agregação com red-black (testar também com memória limitada)

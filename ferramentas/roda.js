@@ -17,7 +17,7 @@ const [html,hd,disco,prog,seg,volta]=process.argv.slice(2);
   const pronto=/B:\\>$/;
   await p.setInputFiles('[data-drive="hd"] input',hd);await p.setInputFiles('[data-drive="1"] input',disco);
   await ate(/C:\\>$/,45000);await tecla('b:');await ate(pronto,10000);
-  await tecla('c:\\tp\\tpc '+prog+' > log.txt');await p.waitForTimeout(1500);await ate(pronto,30000);
+  await tecla('c:\\tp\\tpc /m '+prog+' > log.txt');await p.waitForTimeout(1500);await ate(pronto,30000);
   await tecla(prog+' > out.txt');await p.waitForTimeout(1500);await ate(pronto,seg*1000);
   await tecla('cls');await tecla('type log.txt');await tecla('type out.txt');await p.waitForTimeout(2500);
   console.log(await tela());
