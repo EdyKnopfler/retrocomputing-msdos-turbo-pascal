@@ -55,11 +55,15 @@ testa sozinho com `ferramentas/roda.js`.
 - Marca de "alteração em andamento" no cabeçalho do índice: se estiver ligada ao
   abrir, houve queda no meio de um split, e o sistema oferece reindexar.
 - Durante a reindexação, não forçar cada gravação; só ao final.
-- Red-black escrita a partir do algoritmo publicado, sem traduzir a TreeMap do
-  OpenJDK (GPLv2 com Classpath Exception; tradução seria obra derivada).
+- Red-black escrita a partir do algoritmo publicado. A TreeMap do OpenJDK (GPLv2
+  com Classpath Exception) serve de referência e de gabarito nos testes: mesmas
+  operações nas duas, mesmo conteúdo em ordem.
 - Config: mínimo de 8 páginas; se não couber na memória, reduzir e avisar.
-- Para as sugestões: guardar os números das últimas páginas descartadas (sem o
-  conteúdo). Se elas são pedidas de novo, um cache maior teria ajudado.
+- Sugestões do cache, primeira versão: contadores simples (acertos, leituras,
+  trocas, máximo de páginas ocupadas). Nunca encheu: pode diminuir. Cheio e
+  trocando muito: pode aumentar.
+- Refinamento opcional: vetor circular com os números das últimas páginas
+  descartadas (4 bytes cada, busca linear só quando a página não está no cache).
 - Descarte do cache pelo algoritmo do relógio, com marca de página presa
   (evita descartar o nó que está sendo dividido).
 - Ordenar ponteiros para os registros, em vez de mover registros.
