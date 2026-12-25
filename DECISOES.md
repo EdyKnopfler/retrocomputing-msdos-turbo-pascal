@@ -11,7 +11,8 @@ Antecessor em QBasic: https://github.com/EdyKnopfler/retrocomputing-qbasic
 2. Responder às perguntas em aberto (abaixo).
 3. Começar pela etapa 1 do plano.
 
-Ciclo de trabalho: o Claude edita e gera imagens de disquete; o usuário roda na
+Ciclo de trabalho: o usuário dá o objetivo de cada etapa, os dois planejam e o
+Claude implementa. O Claude edita e gera imagens de disquete; o usuário roda na
 página do 286 (PCjs) e devolve disquete ou captura. O Claude também compila e
 testa sozinho com `ferramentas/roda.js`.
 
@@ -32,9 +33,11 @@ testa sozinho com `ferramentas/roda.js`.
 | Herança | Rasa: motor, relatório, variação da ordem | Simplicidade |
 | Índices | B+Tree, páginas de 512 bytes, tamanho da chave parametrizado e gravado no cabeçalho | Ordem de inserção deixa de importar |
 | Chaves | Bytes de tamanho fixo, comparáveis byte a byte | CPF 11, EAN-13 13; número exigiria inverter os bytes |
-| Memória | Um cache de páginas único para todos os índices, alocado sob demanda | Fim da divisão fixa por cadastro |
+| Memória | Um cache de páginas único para todos os índices, tamanho a confirmar (ver propostas) | Fim da divisão fixa por cadastro |
 | Ordenação | External merge sort genérico; se tudo couber, termina na primeira passada sem arquivo temporário | Não contar com a RAM |
-| Agregação | Combinar chaves iguais nas duas fases da ordenação | É o `group by` |
+| Agregação | Map-reduce sem paralelismo: agrega em árvore red-black na memória; quando enche, grava um bloco ordenado de agregados parciais e esvazia; no fim, intercala os blocos combinando chaves iguais | A memória guarda grupos, não vendas; datas chegam em ordem e degenerariam uma binária simples |
+| Red-black | Sem remoção (só inserir, achar, percorrer em ordem, esvaziar) | A agregação não remove |
+| Coleções | Só criar a que uma etapa for usar | Não recriar o `java.util` |
 | Reindexação | Opção de menu, sem gatilho automático; reconstrói a partir dos dados | Uso da época; recupera índice corrompido |
 | Vendas | Um arquivo por mês, denormalizado | Mantido do projeto anterior |
 | Dinheiro | Centavos inteiros: `LongInt` em preços; totais em `Real` com centavos inteiros | `SINGLE` perde centavos; `LongInt` vai até R$ 21,4 milhões |
@@ -43,9 +46,10 @@ testa sozinho com `ferramentas/roda.js`.
 ### Propostas do Claude, ainda sem confirmação explícita do usuário
 
 - Dados e índice em arquivos separados (a B+Tree guarda chave e RRN).
+- Cache pequeno e fixo (da ordem de 32 páginas, 16 KB) com busca linear, em vez de
+  ocupar toda a memória livre. Se um dia crescer para centenas, trocar por hash.
 - Descarte do cache pelo algoritmo do relógio, com marca de página presa
   (evita descartar o nó que está sendo dividido).
-- Antes de ordenar, o cache devolve a memória ao sort.
 - Ordenar ponteiros para os registros, em vez de mover registros.
 - Forçar a gravação com INT 21h, AH=68h (DOS 3.3 ou mais novo), pois o Pascal só
   tem `Flush` para arquivos `Text`. Ainda não testado.
@@ -59,6 +63,7 @@ testa sozinho com `ferramentas/roda.js`.
 | Comparação sem estado: direta / ponteiro / virtual | 12,3 / 14,8 / 15,9 us | CHAMA |
 | Com estado da instância: record + ponteiro / virtual | 22,7 / 21,6 us | M1 |
 | Shell sort de 3500 registros de 17 bytes: ponteiro / virtual | 5,82 / 5,71 s | M2 |
+| Achar 1 página entre 700: linear / binária em sequência / binária embaralhada / hash | 2,91 / 2,86 / 0,38 / 0,28 ms | ACHA |
 
 Na ordenação são uns 78 us por comparação, e só uns 22 são da chamada: o resto é
 principalmente mover registros e calcular posições.
@@ -78,6 +83,7 @@ principalmente mover registros e calcular posições.
 - `Eof` avisa antes da leitura (no QBasic, depois).
 - `Integer` estoura em 32767; cada `New`/`GetMem` vai até 64 KB.
 - Objeto com virtuais exige o construtor antes do uso; `{$R+}` nos testes.
+- Linha de fonte: até 126 caracteres (erro 11).
 - Não copiar instâncias: as cópias dividem o mesmo buffer.
 - `var R` sem tipo não é conferido pelo compilador; converter só dentro dos métodos.
 - `TVenda(Buf^[i])` não compila (erro 61: tamanhos diferentes); usar `Move` ou parâmetro `var`.
@@ -89,7 +95,7 @@ Cada etapa termina com um teste que roda sozinho e grava o resultado em texto.
 1. Base: tipos, dinheiro, chaves, unit de testes
 2. Arquivo de registros e cache de páginas (testar também com cache de 3 páginas)
 3. B+Tree
-4. External sort com agregação (testar também com memória limitada)
+4. External sort e agregação com red-black (testar também com memória limitada)
 5. Reconstrução dos índices
 6. Cadastros e telas
 7. Vendas
@@ -100,5 +106,3 @@ Cada etapa termina com um teste que roda sozinho e grava o resultado em texto.
 - Venda: quantidade, desconto, cancelamento, forma de pagamento? Controla estoque?
 - Volume de itens por mês.
 - Acentos: página 850 ou texto sem acento (a 437 não tem ã nem õ).
-- Divisão do trabalho: quem escreve os algoritmos? No projeto anterior o usuário
-  preferiu escrever e pedir revisões; aqui disse que o Claude edita o software.
