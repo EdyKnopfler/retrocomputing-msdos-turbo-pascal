@@ -33,7 +33,8 @@ testa sozinho com `ferramentas/roda.js`.
 | Herança | Rasa: motor, relatório, variação da ordem | Simplicidade |
 | Índices | B+Tree, páginas de 512 bytes, tamanho da chave parametrizado e gravado no cabeçalho | Ordem de inserção deixa de importar |
 | Chaves | Bytes de tamanho fixo, comparáveis byte a byte | CPF 11, EAN-13 13; número exigiria inverter os bytes |
-| Memória | Um cache de páginas único para todos os índices, tamanho a confirmar (ver propostas) | Fim da divisão fixa por cadastro |
+| Cache | Um por índice, com nº de páginas em arquivo de configuração do app; padrão 32 (16 KB) para cada | O usuário ajusta conforme a memória e o volume de buscas |
+| Memória em processos longos | Relatório e reindexação podem tomar a memória do cache; as buscas seguintes o repovoam | Simplicidade |
 | Ordenação | External merge sort genérico; se tudo couber, termina na primeira passada sem arquivo temporário | Não contar com a RAM |
 | Agregação | Map-reduce sem paralelismo: agrega em árvore red-black na memória; quando enche, grava um bloco ordenado de agregados parciais e esvazia; no fim, intercala os blocos combinando chaves iguais | A memória guarda grupos, não vendas; datas chegam em ordem e degenerariam uma binária simples |
 | Red-black | Sem remoção (só inserir, achar, percorrer em ordem, esvaziar) | A agregação não remove |
@@ -46,8 +47,12 @@ testa sozinho com `ferramentas/roda.js`.
 ### Propostas do Claude, ainda sem confirmação explícita do usuário
 
 - Dados e índice em arquivos separados (a B+Tree guarda chave e RRN).
-- Cache pequeno e fixo (da ordem de 32 páginas, 16 KB) com busca linear, em vez de
-  ocupar toda a memória livre. Se um dia crescer para centenas, trocar por hash.
+- Localizar a página no cache: hash (recomendado pelo Claude) ou a red-black da
+  agregação, que então precisaria também de remoção. **A decidir.**
+- Páginas gravadas no disco na hora (write-through), para o cache poder ser
+  descartado a qualquer momento.
+- Config: mínimo de 8 páginas; se não couber na memória, reduzir e avisar.
+- Tela com a taxa de acerto de cada cache, para orientar o ajuste.
 - Descarte do cache pelo algoritmo do relógio, com marca de página presa
   (evita descartar o nó que está sendo dividido).
 - Ordenar ponteiros para os registros, em vez de mover registros.
