@@ -353,6 +353,28 @@ begin
   Encerra(A, Nome1);
 end;
 
+procedure CortaOArquivo;
+var
+  P: PPagina;
+  N: LongInt;
+begin
+  Prepara(A, Nome1, 10, 8);
+  P := A.Pega(6);
+  Confere('com pagina presa recusa', not A.Trunca(4));
+  ConfereInt('e nada muda', 10, A.NumPaginas);
+  A.Solta(P);
+  Confere('corta', A.Trunca(4));
+  ConfereInt('sobram 4', 4, A.NumPaginas);
+  ConfereInt('a 3 continua', 30, Le(A, 3));
+  ConfereInt('a 6 nao existe', -1, Le(A, 6));
+  ConfereInt('nem no disco', -1, DoDisco(Nome1, 4));
+  P := A.Nova(N);
+  ConfereInt('volta a crescer daqui', 4, N);
+  A.Solta(P);
+  ConfereInt('e vem zerada', 0, Le(A, 4));
+  Encerra(A, Nome1);
+end;
+
 procedure FechaDevolveMemoria;
 var
   Antes: LongInt;
@@ -613,6 +635,7 @@ begin
   Caso('os dois jeitos de forcar', DoisJeitos);
   Caso('gravacao que falha', GravacaoFalha);
   Caso('descarta e repovoa', DescartaERepovoa);
+  Caso('corta o arquivo', CortaOArquivo);
   Caso('fechar devolve a memoria', FechaDevolveMemoria);
   Caso('pouca memoria', PoucaMemoria);
   Caso('sorteio contra um vetor', Sorteio);

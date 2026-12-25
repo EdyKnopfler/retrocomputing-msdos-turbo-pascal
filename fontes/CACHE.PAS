@@ -88,6 +88,10 @@ type
       False = ha pagina presa, e nada foi feito }
     function Descarta: Boolean;
 
+    { Corta o arquivo, deixando so as N primeiras paginas, e descarta a
+      memoria. False = ha pagina presa ou erro no disco }
+    function Trunca(N: LongInt): Boolean;
+
     function NaMemoria(Num: LongInt): Boolean;
     procedure ZeraEstatisticas;
     function Sugestao: TSugestao;
@@ -382,6 +386,26 @@ begin
   end;
   Ponteiro := 0;
   Descarta := True;
+end;
+
+function TCache.Trunca(N: LongInt): Boolean;
+var
+  i: Word;
+begin
+  Trunca := False;
+  if not Descarta then
+  begin
+    Erro := ErTudoPreso;
+    Exit;
+  end;
+  Seek(Arq, N);
+  Truncate(Arq);
+  Erro := IOResult;
+  if (Erro = 0) and Sincrono then Erro := ForcaDisco(Arq);
+  if Erro <> 0 then Exit;
+  NumPaginas := N;
+  for i := 0 to MaxPaginas - 1 do Descartadas^[i] := -1;
+  Trunca := True;
 end;
 
 { Nunca encheu: sobra. Muitas paginas recem-descartadas voltando: um cache

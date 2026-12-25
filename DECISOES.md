@@ -1,6 +1,6 @@
 # Lojinha em Turbo Pascal 5.5: decisões e ponto de retomada
 
-Registrado em 2026-12-25. Fase: implementação; prontos: unit de testes, red-black, cache de páginas e gravação forçada.
+Registrado em 2026-12-25. Fase: implementação; prontos: unit de testes, red-black, cache de páginas, gravação forçada e B+Tree.
 
 Antecessor em QBasic: https://github.com/EdyKnopfler/retrocomputing-qbasic
 (docs com regras de negócio e histórico; protótipos em `testes/`).
@@ -10,7 +10,7 @@ Antecessor em QBasic: https://github.com/EdyKnopfler/retrocomputing-qbasic
 - `fontes/`: units do sistema. `testes/`: um programa `T_*.PAS` por módulo.
 - Disquete: `ferramentas/disquete.sh saida.img fontes/*.PAS testes/*`
 - No 286, com o disquete em B: `testa t_rb` compila e roda todos os casos;
-  depois, `t_rb 5` roda só o quinto. O resultado também fica em `T_RB.LOG`.
+  `testa t_rb 5` roda só o quinto. O resultado também fica em `T_RB.LOG`.
 
 Ciclo de trabalho: o usuário dá o objetivo de cada etapa, os dois planejam e o
 Claude implementa. O Claude edita e gera imagens de disquete; o usuário roda na
@@ -52,11 +52,6 @@ testa sozinho com `ferramentas/roda.js`.
 ### Propostas do Claude, ainda sem confirmação explícita do usuário
 
 - Dados e índice em arquivos separados (a B+Tree guarda chave e RRN).
-- Remoção simples na B+Tree: tirar a chave da folha, sem fundir nós; a reindexação
-  compacta. Necessária para corrigir uma chave digitada errada.
-- Marca de "alteração em andamento" no cabeçalho do índice: se estiver ligada ao
-  abrir, houve queda no meio de um split, e o sistema oferece reindexar.
-- Durante a reindexação, não forçar cada gravação; só ao final.
 - Config: mínimo de 8 páginas; se não couber na memória, reduzir e avisar.
 - Ordenar ponteiros para os registros, em vez de mover registros.
 
@@ -71,6 +66,7 @@ testa sozinho com `ferramentas/roda.js`.
 | Shell sort de 3500 registros de 17 bytes: ponteiro / virtual | 5,82 / 5,71 s | M2 |
 | Achar 1 página entre 700: linear / binária em sequência / binária embaralhada / hash | 2,91 / 2,86 / 0,38 / 0,28 ms | ACHA |
 | Cache: página na memória / fora / Grava síncrona / sem esperar | 0,29 / 3,84 / 3,30 / 1,10 ms | T_CACHE |
+| B+Tree, 2000 EANs, cache de 32: inserir em lote / buscar / inserir esperando o disco | 6,87 / 5,99 / 6,59 ms | T_BPTREE |
 
 O PCjs não imita a demora mecânica do HD: num disco real da época, os tempos com
 disco seriam bem maiores.
@@ -79,6 +75,25 @@ Na ordenação são uns 78 us por comparação, e só uns 22 são da chamada: o 
 principalmente mover registros e calcular posições.
 
 `GEN` e `INST` são exemplos: ordenação genérica com objetos e com record + `Ctx`.
+
+## B+Tree (`fontes/BPTREE.PAS`, 2026-12-25)
+
+- `TIndice` é uma instância por índice, com o seu `TCache`. Chave de 1 a 255 bytes,
+  sem repetição, apontando para um `LongInt` (a posição do registro).
+- Página de 512 bytes: 33 CPFs ou 29 EANs por nó.
+- Remoção tira a chave da folha, sem fundir nós. Folha vazia é reaproveitada;
+  refazer o índice compacta.
+- Divisão de nó: reserva antes todas as páginas novas (disco cheio não estraga
+  nada), marca o cabeçalho como "em andamento", grava, desmarca. Queda no meio:
+  `Danificado = True` ao abrir; buscas permitidas, alterações recusadas.
+- Reindexar: `ComecaLote(True)`, `Insere` de cada registro ativo, `TerminaLote`.
+  Dentro do lote, não espera o disco a cada gravação.
+- Chaves chegando em ordem crescente deixam as folhas cheias, não pela metade.
+- Inserção sem divisão grava uma página só, sem marca. Com 512 bytes ela é um setor
+  do disco; páginas maiores perderiam essa garantia.
+- 14 casos em `testes/T_BPTREE.PAS`, incluindo queda simulada em cada uma das 13
+  gravações de uma divisão em 3 níveis (INT 21h interceptado). Oito defeitos
+  plantados, todos acusados.
 
 ## Cache de páginas (`fontes/CACHE.PAS`, 2026-12-25)
 
@@ -94,7 +109,7 @@ principalmente mover registros e calcular posições.
 - `Sugestao`: nunca encheu = diminuir; pelo menos 10% das buscas são de páginas
   recém-descartadas = aumentar; o resto = manter. Mínimo de 100 buscas.
 - Custo por página, além do conteúdo: 38 bytes.
-- 17 casos em `testes/T_CACHE.PAS`; oito defeitos plantados, todos acusados.
+- 18 casos em `testes/T_CACHE.PAS`; oito defeitos plantados, todos acusados.
 
 ## Red-black: como foi testada (2026-12-25)
 
@@ -121,6 +136,7 @@ principalmente mover registros e calcular posições.
 - Linha de fonte: até 126 caracteres (erro 11).
 - Não copiar instâncias: as cópias dividem o mesmo buffer.
 - `var R` sem tipo não é conferido pelo compilador; converter só dentro dos métodos.
+- `Real` guarda uns 11 dígitos: não serve para montar EAN de 13.
 - `TVenda(Buf^[i])` não compila (erro 61: tamanhos diferentes); usar `Move` ou parâmetro `var`.
 
 ## Plano
@@ -129,7 +145,7 @@ Cada etapa termina com um teste que roda sozinho e grava o resultado em texto.
 
 1. Base: unit de testes (pronta), comparação de chaves (pronta), red-black (pronta), dinheiro
 2. Cache de páginas (pronto); arquivo de registros
-3. B+Tree
+3. B+Tree (pronta)
 4. External sort e agregação com red-black (testar também com memória limitada)
 5. Reconstrução dos índices
 6. Cadastros e telas
