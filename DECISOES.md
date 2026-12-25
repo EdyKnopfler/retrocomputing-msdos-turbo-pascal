@@ -53,7 +53,6 @@ testa sozinho com `ferramentas/roda.js`.
 
 - Dados e índice em arquivos separados (a B+Tree guarda chave e RRN).
 - Config: mínimo de 8 páginas; se não couber na memória, reduzir e avisar.
-- Ordenar ponteiros para os registros, em vez de mover registros.
 
 ## Medições (TP 5.5 na página do 286; fontes em `medicoes/`)
 
@@ -67,6 +66,7 @@ testa sozinho com `ferramentas/roda.js`.
 | Achar 1 página entre 700: linear / binária em sequência / binária embaralhada / hash | 2,91 / 2,86 / 0,38 / 0,28 ms | ACHA |
 | Cache: página na memória / fora / Grava síncrona / sem esperar | 0,29 / 3,84 / 3,30 / 1,10 ms | T_CACHE |
 | B+Tree, 2000 EANs, cache de 32: inserir em lote / buscar / inserir esperando o disco | 6,87 / 5,99 / 6,59 ms | T_BPTREE |
+| Relatório de 10.000 vendas, 1.899 produtos: toda a memória / 60.000 bytes / 8.000 bytes | 24,4 / 30,2 / 40,5 s | RELAT |
 
 O PCjs não imita a demora mecânica do HD: num disco real da época, os tempos com
 disco seriam bem maiores.
@@ -75,6 +75,20 @@ Na ordenação são uns 78 us por comparação, e só uns 22 são da chamada: o 
 principalmente mover registros e calcular posições.
 
 `GEN` e `INST` são exemplos: ordenação genérica com objetos e com record + `Ctx`.
+
+## Ordenação externa e agregação (2026-12-25)
+
+- `fontes/BLOCOS.PAS`: motor comum (blocos ordenados em disco, intercalação de até
+  16 por vez, quantas passadas a memória exigir). `ORDENA.PAS` (`TOrdenacao`) e
+  `AGREGA.PAS` (`TAgregacao`) herdam dele. Quem usa herda e define `Compara` ou
+  `Combina`, e `Entrega`.
+- Memória é parâmetro da instância (0 = toda a livre). Se couber, não usa disco.
+- Ordena ponteiros, não registros; iguais saem na ordem de chegada.
+- `Combina` também junta parciais: para média, guardar soma e contagem.
+- `exemplos/RELAT.PAS`: mais vendidos, com a agregação alimentando a ordenação.
+  Mesmo resultado, byte a byte, com 8.000 bytes, 60.000 ou toda a memória.
+- Nível de detalhe (pedido do usuário): caminho feliz e poucas exceções simples.
+  Robustez é revista na etapa do arquivo de registros e da reindexação.
 
 ## B+Tree (`fontes/BPTREE.PAS`, 2026-12-25)
 
@@ -129,6 +143,7 @@ principalmente mover registros e calcular posições.
 
 ## Armadilhas do Turbo Pascal
 
+- O heap não é compactado: `MemAvail` pode ser grande e `MaxAvail` pequeno.
 - Primeiro registro do arquivo é `Seek(f, 0)`.
 - `Eof` avisa antes da leitura (no QBasic, depois).
 - `Integer` estoura em 32767; cada `New`/`GetMem` vai até 64 KB.
@@ -146,7 +161,7 @@ Cada etapa termina com um teste que roda sozinho e grava o resultado em texto.
 1. Base: unit de testes (pronta), comparação de chaves (pronta), red-black (pronta), dinheiro
 2. Cache de páginas (pronto); arquivo de registros
 3. B+Tree (pronta)
-4. External sort e agregação com red-black (testar também com memória limitada)
+4. External sort e agregação com red-black (prontos)
 5. Reconstrução dos índices
 6. Cadastros e telas
 7. Vendas
