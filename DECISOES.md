@@ -1,6 +1,6 @@
 # Lojinha em Turbo Pascal 5.5: decisões e ponto de retomada
 
-Registrado em 2026-12-25. Fase: implementação; prontos: unit de testes e red-black.
+Registrado em 2026-12-25. Fase: implementação; prontos: unit de testes, red-black, cache de páginas e gravação forçada.
 
 Antecessor em QBasic: https://github.com/EdyKnopfler/retrocomputing-qbasic
 (docs com regras de negócio e histórico; protótipos em `testes/`).
@@ -58,14 +58,7 @@ testa sozinho com `ferramentas/roda.js`.
   abrir, houve queda no meio de um split, e o sistema oferece reindexar.
 - Durante a reindexação, não forçar cada gravação; só ao final.
 - Config: mínimo de 8 páginas; se não couber na memória, reduzir e avisar.
-- Sugestões do cache, primeira versão: contadores simples (acertos, leituras,
-  trocas, máximo de páginas ocupadas). Nunca encheu: pode diminuir. Cheio e
-  trocando muito: pode aumentar.
-- Descarte do cache pelo algoritmo do relógio, com marca de página presa
-  (evita descartar o nó que está sendo dividido).
 - Ordenar ponteiros para os registros, em vez de mover registros.
-- Forçar a gravação com INT 21h, AH=68h (DOS 3.3 ou mais novo), pois o Pascal só
-  tem `Flush` para arquivos `Text`. Ainda não testado.
 
 ## Medições (TP 5.5 na página do 286; fontes em `medicoes/`)
 
@@ -77,11 +70,31 @@ testa sozinho com `ferramentas/roda.js`.
 | Com estado da instância: record + ponteiro / virtual | 22,7 / 21,6 us | M1 |
 | Shell sort de 3500 registros de 17 bytes: ponteiro / virtual | 5,82 / 5,71 s | M2 |
 | Achar 1 página entre 700: linear / binária em sequência / binária embaralhada / hash | 2,91 / 2,86 / 0,38 / 0,28 ms | ACHA |
+| Cache: página na memória / fora / Grava síncrona / sem esperar | 0,29 / 3,84 / 3,30 / 1,10 ms | T_CACHE |
+
+O PCjs não imita a demora mecânica do HD: num disco real da época, os tempos com
+disco seriam bem maiores.
 
 Na ordenação são uns 78 us por comparação, e só uns 22 são da chamada: o resto é
 principalmente mover registros e calcular posições.
 
 `GEN` e `INST` são exemplos: ordenação genérica com objetos e com record + `Ctx`.
+
+## Cache de páginas (`fontes/CACHE.PAS`, 2026-12-25)
+
+- `TCache` é uma instância por arquivo: arquivo, memória, relógio e estatísticas
+  próprios. Tamanho da página e número de páginas são parâmetros de `Abre`.
+- `Pega`/`Nova` prendem a página; `Solta` libera; `Grava` vai ao disco na hora.
+- Descarte pelo algoritmo do relógio; página presa nunca sai.
+- Memória pedida aos poucos. Se acabar antes do limite, usa as que couberam.
+- Gravação forçada em `fontes/DISCO.PAS`: INT 21h AH=68h no DOS 3.30 ou mais novo;
+  antes disso, duplica e fecha o handle. As duas testadas no PC DOS 3.30.
+- `Nova` já grava a página zerada: disco cheio aparece antes de alterar as outras.
+- Gravação que falha: a página sai do cache ao ser solta e volta a valer o disco.
+- `Sugestao`: nunca encheu = diminuir; pelo menos 10% das buscas são de páginas
+  recém-descartadas = aumentar; o resto = manter. Mínimo de 100 buscas.
+- Custo por página, além do conteúdo: 38 bytes.
+- 17 casos em `testes/T_CACHE.PAS`; oito defeitos plantados, todos acusados.
 
 ## Red-black: como foi testada (2026-12-25)
 
@@ -115,7 +128,7 @@ principalmente mover registros e calcular posições.
 Cada etapa termina com um teste que roda sozinho e grava o resultado em texto.
 
 1. Base: unit de testes (pronta), comparação de chaves (pronta), red-black (pronta), dinheiro
-2. Arquivo de registros e cache de páginas (testar também com cache de 3 páginas)
+2. Cache de páginas (pronto); arquivo de registros
 3. B+Tree
 4. External sort e agregação com red-black (testar também com memória limitada)
 5. Reconstrução dos índices
