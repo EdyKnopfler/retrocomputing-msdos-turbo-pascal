@@ -16,6 +16,8 @@ Ciclo de trabalho: o usuário dá o objetivo de cada etapa, os dois planejam e o
 Claude implementa. O Claude edita e gera imagens de disquete; o usuário roda na
 página do 286 (PCjs) e devolve disquete ou captura. O Claude também compila e
 testa sozinho com `ferramentas/roda.js`.
+- Entrega ao usuário: um disquete só, sempre `testes.img`, com tudo; cada um substitui o
+  anterior. Junto, dizer quais testes rodar: o novo e os das units que mudaram.
 
 ## Ambiente
 
