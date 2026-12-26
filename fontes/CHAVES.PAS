@@ -8,8 +8,8 @@ interface
 { Devolve -1, 0 ou 1 }
 function ComparaBytes(var A, B; N: Word): Integer;
 
-{ Texto como chave: maiusculas, com espacos ate Tam. Uma string direto nao
-  serve, porque o primeiro byte dela e o tamanho }
+{ Texto em chave de tamanho fixo, com espacos ate Tam. Uma string direto nao
+  serve: o primeiro byte dela e o tamanho }
 procedure ChaveTexto(S: string; var Chave; Tam: Word);
 
 implementation
@@ -29,12 +29,10 @@ begin
 end;
 
 procedure ChaveTexto(S: string; var Chave; Tam: Word);
-var
-  C: array[1..255] of Char absolute Chave;
-  i: Word;
 begin
-  for i := 1 to Tam do
-    if i <= Length(S) then C[i] := UpCase(S[i]) else C[i] := ' ';
+  FillChar(Chave, Tam, ' ');
+  if Length(S) < Tam then Tam := Length(S);
+  Move(S[1], Chave, Tam);
 end;
 
 end.

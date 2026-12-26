@@ -23,7 +23,7 @@ unit BPTree;
 
 interface
 
-uses Cache;
+uses Cache, Collate;
 
 const
   { valores de Erro, alem dos de Cache e do Turbo Pascal }
@@ -116,6 +116,8 @@ type
     O que nao esta aqui e igual ao de TIndice }
   TIndiceRepetido = object(TIndice)
     TamSo: Word;                    { da chave, sem o dado }
+    Collate: PCollate;              { nil = caracteres exatos; Abre poe nil.
+                                      As chaves saem na forma canonica }
 
     { ATamChave ate MaxTamChave - 4 }
     function Abre(Nome: string; ATamChave, ATamPagina,
@@ -131,6 +133,7 @@ type
     function ProximoIgual(var C: TCursor; var Chave;
                           var Dado: LongInt): Boolean;
 
+    procedure Canoniza(var K);
     procedure Compoe(var Chave; Dado: LongInt; var K);      { interno }
   end;
 
@@ -747,11 +750,17 @@ function TIndiceRepetido.Abre(Nome: string; ATamChave, ATamPagina,
                               AMaxPaginas: Word): Boolean;
 begin
   TamSo := ATamChave;
+  Collate := nil;
   Abre := False;
   Erro := ErOutroFormato;
   if ATamChave > 0 then
     Abre := TIndice.Abre(Nome, ATamChave + SizeOf(LongInt), ATamPagina,
       AMaxPaginas);
+end;
+
+procedure TIndiceRepetido.Canoniza(var K);
+begin
+  if Collate <> nil then Collate^.Aplica(K, TamSo);
 end;
 
 { O dado vai com o byte mais alto primeiro: a ordem dos bytes e a do numero }
@@ -761,6 +770,7 @@ var
   i: Integer;
 begin
   Move(Chave, K, TamSo);
+  Canoniza(K);
   for i := 0 to 3 do TChave(K)[TamSo + i] := D[3 - i];
 end;
 
@@ -810,12 +820,14 @@ end;
 function TIndiceRepetido.ProximoIgual(var C: TCursor; var Chave;
                                       var Dado: LongInt): Boolean;
 var
-  K: TChave;
+  K, Procurada: TChave;
   D: LongInt;
 begin
   ProximoIgual := False;
   if not TIndice.Proximo(C, K, D) then Exit;
-  if ComparaBytes(K, Chave, TamSo) <> 0 then Exit;
+  Move(Chave, Procurada, TamSo);
+  Canoniza(Procurada);
+  if ComparaBytes(K, Procurada, TamSo) <> 0 then Exit;
   Dado := D;
   ProximoIgual := True;
 end;

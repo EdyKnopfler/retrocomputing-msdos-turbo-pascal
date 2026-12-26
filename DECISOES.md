@@ -99,8 +99,13 @@ principalmente mover registros e calcular posições.
 - Ordem: dados, secundários, principal. `ProximoPor` confere o registro com o índice e
   exige reindexar se não baterem. Queda no meio de um cadastro pode deixar o registro
   visível por nome e não pela chave, até reindexar.
-- `ChaveTexto` (em `CHAVES.PAS`): maiúsculas e espaços até o tamanho. Só trata letras
-  sem acento; depende da decisão sobre acentos.
+- Busca textual com collate (ideia do usuário, `fontes/COLLATE.PAS`): tabela de 256 trocas
+  que leva à forma canônica, maiúscula sem diacrítico. Opcional e por índice: `Secundario`
+  recebe um `PCollate`, ou `nil` para códigos, que ficam exatos. O índice aplica ao gravar
+  e ao procurar; o registro guarda o texto original. Há tabelas para as páginas 850 e 437,
+  e `Troca` para ajustes. Mudar o collate exige reindexar (a leitura percebe).
+- O HD do usuário (cópia de 2026-12-24) usa a página 437, sem ã e õ. O DOS dele tem
+  `DISPLAY.SYS` e `EGA.CPI` para ativar a 850; ativar ainda não foi testado nem decidido.
 - Erro de programação falhar alto na execução basta; não precisa ser pego na compilação.
 
 ## Ordenação externa e agregação (2026-12-25)

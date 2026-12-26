@@ -30,7 +30,9 @@ unit Tabela;
     const
       PorNome = 1;                          (na ordem dos Secundario)
     ...
-      Secundario(30, 16);                   (tamanho da chave, cache)
+      SemAcento.SemAcento850;               (campo TCollate da subclasse)
+      Secundario(30, 16, @SemAcento);       (tamanho da chave, cache, collate)
+      Secundario(8, 16, nil);               (codigo: caracteres exatos)
     ...
     procedure TClientes.PegaSecundaria(N: Integer; var R; var Chave);
     begin
@@ -52,7 +54,7 @@ unit Tabela;
 
 interface
 
-uses Cache, BPTree;
+uses Cache, Collate, BPTree;
 
 const
   ErMetodoAbstrato = 211;           { erros de execucao }
@@ -77,6 +79,7 @@ type
     QtdSec: Integer;
     Sec: array[1..MaxSecundarios] of PSecundario;
     TamSec, PagSec: array[1..MaxSecundarios] of Word;
+    ColSec: array[1..MaxSecundarios] of PCollate;
 
     { Paginas: tamanho do cache de cada arquivo }
     constructor Inicia(ANome: string; ATamReg, ATamChave,
@@ -89,7 +92,7 @@ type
     procedure PegaSecundaria(N: Integer; var R; var Chave); virtual;
 
     { Para o construtor da subclasse }
-    procedure Secundario(ATamChave, APaginas: Word);
+    procedure Secundario(ATamChave, APaginas: Word; ACollate: PCollate);
 
     { Cria os arquivos se nao existirem }
     function Abre: Boolean;
@@ -160,12 +163,13 @@ begin
   QtdSec := 0;
 end;
 
-procedure TTabela.Secundario(ATamChave, APaginas: Word);
+procedure TTabela.Secundario(ATamChave, APaginas: Word; ACollate: PCollate);
 begin
   if QtdSec = MaxSecundarios then RunError(ErMuitosIndices);
   Inc(QtdSec);
   TamSec[QtdSec] := ATamChave;
   PagSec[QtdSec] := APaginas;
+  ColSec[QtdSec] := ACollate;
 end;
 
 { ---------------- o que a subclasse tem que definir ---------------- }
@@ -257,6 +261,7 @@ begin
       Desiste(Sec[N]^.Erro);
       Exit;
     end;
+    Sec[N]^.Collate := ColSec[N];
     Inc(Abertos);
     if Sec[N]^.Danificado then PrecisaReindexar := True;
   end;
@@ -517,14 +522,18 @@ end;
 function TTabela.TrocaSecundarias(var Velho, Novo; Pos: LongInt): Boolean;
 var
   N: Integer;
-  KV, KN: TChave;
+  KV, KN, CV, CN: TChave;           { C.. = na forma canonica }
 begin
   TrocaSecundarias := False;
   for N := 1 to QtdSec do
   begin
     PegaSecundaria(N, Velho, KV);
     PegaSecundaria(N, Novo, KN);
-    if ComparaBytes(KV, KN, TamSec[N]) <> 0 then
+    CV := KV;
+    CN := KN;
+    Sec[N]^.Canoniza(CV);
+    Sec[N]^.Canoniza(CN);
+    if ComparaBytes(CV, CN, TamSec[N]) <> 0 then
       if not (Sec[N]^.Insere(KN, Pos) and Sec[N]^.Remove(KV, Pos)) then
       begin
         Erro := Sec[N]^.Erro;
@@ -688,6 +697,7 @@ begin
   end;
   if not LePos(Pos, Reg^) then Exit;
   PegaSecundaria(N, Reg^, KR);
+  Sec[N]^.Canoniza(KR);
   if not Vale(Reg^) or (ComparaBytes(K, KR, TamSec[N]) <> 0) then
   begin
     PrecisaReindexar := True;

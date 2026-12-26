@@ -3,7 +3,7 @@ program T_BPTree;
   Paginas pequenas de proposito: poucas chaves ja dao varios niveis. }
 {$I-}
 
-uses Dos, Testes, RBTree, Disco, Cache, BPTree;
+uses Dos, Testes, RBTree, Disco, Cache, Collate, BPTree;
 
 const
   Nome1 = 'C:\T_BPT1.TMP';
@@ -728,6 +728,7 @@ var
   K, X: TCh;
   D: LongInt;
   i, j, Antes: Integer;
+  Col: TCollate;
 begin
   Apaga(Nome1);
   Confere('abre', R.Abre(Nome1, 2, 48, 8));          { nos de 4 }
@@ -781,6 +782,28 @@ begin
     ConfereInt('chave e dado combinam', D mod 6 * 10, X[1]);
   end;
   ConfereInt('todas', 299, i);
+  Confere('fecha', R.Fecha);
+  Apaga(Nome1);
+
+  { com collate, 'ab', 'AB' e 'aB' sao a mesma chave }
+  Col.Maiusculas;
+  Confere('abre', R.Abre(Nome1, 2, 48, 8));
+  R.Collate := @Col;
+  X[0] := Ord('a'); X[1] := Ord('b');
+  Confere('ab', R.Insere(X, 1));
+  X[0] := Ord('A'); X[1] := Ord('B');
+  Confere('AB', R.Insere(X, 2));
+  X[0] := Ord('a');
+  Confere('aB', R.Insere(X, 3));
+  Confere('procura', R.APartirDe(C, X));
+  for i := 1 to 3 do
+  begin
+    Confere('igual', R.ProximoIgual(C, X, D));
+    ConfereInt('dado', i, D);
+  end;
+  Confere('acabaram', not R.ProximoIgual(C, X, D));
+  Confere('chave de quem chamou nao muda', X[0] = Ord('a'));
+  Confere('remove', R.Remove(X, 2));
   Confere('fecha', R.Fecha);
   Apaga(Nome1);
 end;

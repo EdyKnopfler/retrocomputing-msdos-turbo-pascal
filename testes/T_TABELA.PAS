@@ -4,7 +4,7 @@ program T_Tabela;
   lugares e formatos diferentes, de proposito. }
 {$I-}
 
-uses Testes, Chaves, BPTree, Tabela;
+uses Testes, Chaves, Collate, BPTree, Tabela;
 
 type
   TCpf = array[1..11] of Char;
@@ -56,7 +56,8 @@ type
   TChCidade = array[1..15] of Char;
 
   TPessoas = object(TTabela)
-    constructor Inicia(ComCidade: Boolean);
+    Texto: TCollate;
+    constructor Inicia(ComCidade: Boolean; ColCidade: PCollate);
     procedure PegaChave(var R; var Chave); virtual;
     function Excluido(var R): Boolean; virtual;
     procedure MarcaExcluido(var R; Sim: Boolean); virtual;
@@ -170,11 +171,12 @@ end;
 
 { ---------------- pessoas ---------------- }
 
-constructor TPessoas.Inicia(ComCidade: Boolean);
+constructor TPessoas.Inicia(ComCidade: Boolean; ColCidade: PCollate);
 begin
+  Texto.SemAcento850;
   TTabela.Inicia(ArqPes, SizeOf(TPessoa), 2, 8, 8);
-  Secundario(SizeOf(TChNome), 8);
-  if ComCidade then Secundario(SizeOf(TChCidade), 8);
+  Secundario(SizeOf(TChNome), 8, @Texto);
+  if ComCidade then Secundario(SizeOf(TChCidade), 8, ColCidade);
 end;
 
 procedure TPessoas.PegaChave(var R; var Chave);
@@ -596,7 +598,7 @@ end;
 procedure CriaPessoas;
 begin
   ApagaTudo;
-  Pes.Inicia(True);
+  Pes.Inicia(True, @Pes.Texto);
   Confere('abre', Pes.Abre);
   Confere('1', Pes.Insere(1, 'Jose da Silva', 'Uberaba'));
   Confere('2', Pes.Insere(2, 'Maria', 'Araxa'));
@@ -628,6 +630,93 @@ begin
   ApagaTudo;
 end;
 
+{ Textos na pagina 850, escritos com os codigos: o fonte e so ASCII }
+procedure FormaCanonica;
+var
+  C: TCollate;
+
+  procedure Vira(De, Para: string);
+  var
+    K: array[1..20] of Char;
+  begin
+    ChaveTexto(De, K, 20);
+    C.Aplica(K, 20);
+    while Length(Para) < 20 do Para := Para + ' ';
+    ConfereTxt('canonica', Para, K);
+  end;
+
+begin
+  C.SemAcento850;
+  Vira('a'#135#163'car', 'ACUCAR');
+  Vira('P'#199'O', 'PAO');
+  Vira('Cora'#135#198'o', 'CORACAO');
+  Vira('Jo'#198'o', 'JOAO');
+  Vira(#182'ngela', 'ANGELA');
+  Vira(#133's tr'#136's', 'AS TRES');
+  Vira(#226'NIBUS '#161'ndio', 'ONIBUS INDIO');
+  Vira('ling'#129'i'#135'a', 'LINGUICA');
+  Vira('A'#128#229'ES a'#135#228'es', 'ACOES ACOES');
+  Vira('Mu'#164'oz '#181#144#214#224#233, 'MUNOZ AEIOU');
+  Vira('av'#147' e av'#162, 'AVO E AVO');
+  Vira(#183#182#210' '#131#136, 'AAE AE');
+  Vira('N.8/B-2', 'N.8/B-2');
+  C.Troca('.-/', ' ');
+  Vira('n.8/b-2', 'N 8 B 2');
+  C.SemAcento437;
+  Vira('caf'#130' a'#135'ucar '#144, 'CAFE ACUCAR E');
+  C.Exato;
+  Vira('aB'#135, 'aB'#135);
+end;
+
+procedure BuscaComAcento;
+var
+  C: TCursor;
+  P: TPessoa;
+begin
+  ApagaTudo;
+  Pes.Inicia(True, @Pes.Texto);
+  Confere('abre', Pes.Abre);
+  Confere('1', Pes.Insere(1, 'Jos'#130' Souza', 'Arax'#160));
+  Confere('2', Pes.Insere(2, 'JOSE ALVES', 'ARAXA'));
+  Confere('3', Pes.Insere(3, 'JOS'#144' BRAGA', 'Patroc'#161'nio'));
+  Confere('4', Pes.Insere(4, #182'ngela', 'araxa'));
+  Confere('5', Pes.Insere(5, 'Zeca', 'Patos'));
+  ConfereTxt('misturados na ordem certa', '42315', Pes.Lista(PorNome, ''));
+  ConfereTxt('procura sem acento', '2315', Pes.Lista(PorNome, 'jose'));
+  ConfereTxt('procura com acento', '2315', Pes.Lista(PorNome, 'jos'#130));
+  ConfereTxt('por cidade', '12453', Pes.Lista(PorCidade, ''));
+  Confere('inicio', Pes.InicioPor(PorNome, C));
+  Confere('primeiro', Pes.ProximoPor(PorNome, C, P));
+  Confere('o registro guarda o acento', P.Nome = #182'ngela');
+  Confere('muda so o acento', Pes.Altera(2, 2, 'Jos'#130' Alves', 'Araxa'));
+  ConfereTxt('mesma ordem', '42315', Pes.Lista(PorNome, ''));
+  Confere('fecha', Pes.Fecha);
+  ApagaTudo;
+end;
+
+{ Na mesma tabela, um indice com collate e outro com os caracteres exatos }
+procedure CollatePorIndice;
+begin
+  ApagaTudo;
+  Pes.Inicia(True, nil);
+  Confere('abre', Pes.Abre);
+  Confere('1', Pes.Insere(1, 'bia', 'ab-1'));
+  Confere('2', Pes.Insere(2, 'Ana', 'AB-1'));
+  Confere('3', Pes.Insere(3, 'Caio', 'AC-9'));
+  ConfereTxt('nome: tanto faz', '213', Pes.Lista(PorNome, ''));
+  ConfereTxt('codigo: maiusculas antes', '231', Pes.Lista(PorCidade, ''));
+  ConfereTxt('codigo: procura exata', '1', Pes.Lista(PorCidade, 'ab-1'));
+  Confere('fecha', Pes.Fecha);
+  { trocar o collate exige reindexar }
+  Pes.Inicia(True, @Pes.Texto);
+  Confere('abre', Pes.Abre);
+  ConfereTxt('percebe a troca', '23!', Pes.Lista(PorCidade, ''));
+  Confere('reindexa', Pes.Reindexa);
+  ConfereTxt('agora tanto faz', '123', Pes.Lista(PorCidade, 'ab'));
+  Confere('fecha', Pes.Fecha);
+  ApagaTudo;
+end;
+
 procedure AlteraEExclui;
 begin
   CriaPessoas;
@@ -654,13 +743,13 @@ var
 begin
   ApagaTudo;
   Memoria := MemAvail;
-  Pes.Inicia(False);
+  Pes.Inicia(False, nil);
   Confere('abre', Pes.Abre);
   Confere('1', Pes.Insere(1, 'Beto', 'Patos'));
   Confere('2', Pes.Insere(2, 'Ana', 'Uberaba'));
   Confere('3', Pes.Insere(3, 'Caio', 'Araxa'));
   Confere('fecha', Pes.Fecha);
-  Pes.Inicia(True);
+  Pes.Inicia(True, @Pes.Texto);
   Confere('abre com mais um', Pes.Abre);
   Confere('pede para reindexar', Pes.PrecisaReindexar);
   Confere('reindexa', Pes.Reindexa);
@@ -712,7 +801,7 @@ var
 
 begin
   ApagaTudo;
-  Pes.Inicia(True);
+  Pes.Inicia(True, @Pes.Texto);
   Confere('abre', Pes.Abre);
   T := MemL[$40:$6C];
   for i := 1 to 500 do
@@ -785,6 +874,9 @@ begin
   Caso('compactacao interrompida', CompactaInterrompida);
   Caso('duas tabelas', DuasTabelas);
   Caso('busca por nome e cidade', BuscaPorNome);
+  Caso('forma canonica do texto', FormaCanonica);
+  Caso('busca com e sem acento', BuscaComAcento);
+  Caso('collate por indice', CollatePorIndice);
   Caso('altera e exclui com secundarios', AlteraEExclui);
   Caso('secundario novo em tabela antiga', SecundarioNovo);
   Caso('secundario atrasado por queda', SecundarioAtrasado);
