@@ -102,8 +102,11 @@ principalmente mover registros e calcular posições.
 - Busca textual com collate (ideia do usuário, `fontes/COLLATE.PAS`): tabela de 256 trocas
   que leva à forma canônica, maiúscula sem diacrítico. Opcional e por índice: `Secundario`
   recebe um `PCollate`, ou `nil` para códigos, que ficam exatos. O índice aplica ao gravar
-  e ao procurar; o registro guarda o texto original. Há tabelas para as páginas 850 e 437,
-  e `Troca` para ajustes. Mudar o collate exige reindexar (a leitura percebe).
+  e ao procurar; o registro guarda o texto original. `Troca` faz
+  ajustes. Mudar o collate exige reindexar (a leitura percebe).
+- Página de código (decisão do usuário): configurável no sistema (irá para o arquivo de
+  configuração, via `ParaPagina`). Na 850, a busca ignora acentos; na 437 ou outra, só
+  ignora maiúsculas. Acentos em português são assunto da 850; sem mapa para a 437.
 - O HD do usuário (cópia de 2026-12-24) usa a página 437, sem ã e õ. O DOS dele tem
   `DISPLAY.SYS` e `EGA.CPI` para ativar a 850; ativar ainda não foi testado nem decidido.
 - Erro de programação falhar alto na execução basta; não precisa ser pego na compilação.
@@ -208,4 +211,3 @@ Cada etapa termina com um teste que roda sozinho e grava o resultado em texto.
 
 - Venda: quantidade, desconto, cancelamento, forma de pagamento? Controla estoque?
 - Volume de itens por mês.
-- Acentos: página 850 ou texto sem acento (a 437 não tem ã nem õ).

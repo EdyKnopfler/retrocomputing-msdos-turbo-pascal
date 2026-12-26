@@ -662,8 +662,10 @@ begin
   Vira('N.8/B-2', 'N.8/B-2');
   C.Troca('.-/', ' ');
   Vira('n.8/b-2', 'N 8 B 2');
-  C.SemAcento437;
-  Vira('caf'#130' a'#135'ucar '#144, 'CAFE ACUCAR E');
+  C.ParaPagina(850);
+  Vira('caf'#130, 'CAFE');
+  C.ParaPagina(437);
+  Vira('caf'#130, 'CAF'#130);
   C.Exato;
   Vira('aB'#135, 'aB'#135);
 end;

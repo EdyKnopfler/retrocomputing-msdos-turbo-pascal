@@ -24,7 +24,10 @@ type
     procedure Maiusculas;           { so a..z }
     procedure SemAcento850;         { maiusculas sem acento nem cedilha, na
                                       pagina de codigo 850 }
-    procedure SemAcento437;         { na 437, que nao tem a e o com til }
+
+    { Conforme a pagina de codigo em uso: na 850, SemAcento850; nas outras,
+      Maiusculas, e os acentos contam como caracteres diferentes }
+    procedure ParaPagina(Pagina: Word);
 
     { Ajuste: cada caractere de De passa a valer Para }
     procedure Troca(De: string; Para: Char);
@@ -62,17 +65,9 @@ begin
   Troca(#152#236#237, 'Y');
 end;
 
-procedure TCollate.SemAcento437;
+procedure TCollate.ParaPagina(Pagina: Word);
 begin
-  Maiusculas;
-  Troca(#131#132#133#134#142#143#160, 'A');
-  Troca(#128#135, 'C');
-  Troca(#130#136#137#138#144, 'E');
-  Troca(#139#140#141#161, 'I');
-  Troca(#164#165, 'N');
-  Troca(#147#148#149#153#162, 'O');
-  Troca(#129#150#151#154#163, 'U');
-  Troca(#152, 'Y');
+  if Pagina = 850 then SemAcento850 else Maiusculas;
 end;
 
 procedure TCollate.Troca(De: string; Para: Char);
