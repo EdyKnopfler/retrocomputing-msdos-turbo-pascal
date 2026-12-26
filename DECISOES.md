@@ -123,7 +123,11 @@ principalmente mover registros e calcular posições.
 - Chaves chegando em ordem crescente deixam as folhas cheias, não pela metade.
 - Inserção sem divisão grava uma página só, sem marca. Com 512 bytes ela é um setor
   do disco; páginas maiores perderiam essa garantia.
-- 14 casos em `testes/T_BPTREE.PAS`, incluindo queda simulada em cada uma das 13
+- Repetição é opcional: `TIndiceRepetido` (subclasse) guarda chave + dado como chave, que
+  assim nunca se repete na árvore. Custa 4 bytes por entrada; `Remove` recebe também o
+  dado, para saber qual tirar. A `TTabela` ainda só tem o índice da chave única; índices
+  secundários (busca por nome) não estão feitos.
+- 15 casos em `testes/T_BPTREE.PAS`, incluindo queda simulada em cada uma das 13
   gravações de uma divisão em 3 níveis (INT 21h interceptado). Oito defeitos
   plantados, todos acusados.
 

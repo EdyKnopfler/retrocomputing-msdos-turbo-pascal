@@ -1,6 +1,7 @@
 unit BPTree;
 { B+Tree em disco: indice de chave (bytes de tamanho fixo) para um numero,
-  em geral a posicao do registro no arquivo de dados. Chaves sem repeticao.
+  em geral a posicao do registro no arquivo de dados. Chaves sem repeticao
+  em TIndice, e com repeticao em TIndiceRepetido.
   Cada indice e uma instancia de TIndice, com o seu cache.
 
   Pagina 0: cabecalho. As demais sao nos:
@@ -103,6 +104,34 @@ type
     function GravaCabecalho(Andamento: Boolean): Boolean;
     function Formata: Boolean;
     function LeCabecalho(ATamPagina: Word): Boolean;
+  end;
+
+  { Aceita a mesma chave varias vezes, com dados diferentes (nome, cidade...).
+    Na arvore, a chave leva o dado junto no fim, e assim nunca se repete;
+    custa 4 bytes por entrada. Iguais saem em ordem de dado.
+
+      if I.APartirDe(C, Nome) then
+        while I.ProximoIgual(C, Nome, Pos) do ...
+
+    O que nao esta aqui e igual ao de TIndice }
+  TIndiceRepetido = object(TIndice)
+    TamSo: Word;                    { da chave, sem o dado }
+
+    { ATamChave ate MaxTamChave - 4 }
+    function Abre(Nome: string; ATamChave, ATamPagina,
+                  AMaxPaginas: Word): Boolean;
+    function Acha(var Chave; var Dado: LongInt): Boolean;   { a primeira }
+    { ErChaveRepetida so se o par chave e dado ja existir }
+    function Insere(var Chave; Dado: LongInt): Boolean;
+    function Remove(var Chave; Dado: LongInt): Boolean;     { so esse par }
+
+    function APartirDe(var C: TCursor; var Chave): Boolean;
+    function Proximo(var C: TCursor; var Chave; var Dado: LongInt): Boolean;
+    { False quando acabam as iguais a Chave }
+    function ProximoIgual(var C: TCursor; var Chave;
+                          var Dado: LongInt): Boolean;
+
+    procedure Compoe(var Chave; Dado: LongInt; var K);      { interno }
   end;
 
 implementation
@@ -710,6 +739,85 @@ begin
     Exit;
   end;
   TerminaLote := GravaCabecalho(False);
+end;
+
+{ ---------------- com repeticao ---------------- }
+
+function TIndiceRepetido.Abre(Nome: string; ATamChave, ATamPagina,
+                              AMaxPaginas: Word): Boolean;
+begin
+  TamSo := ATamChave;
+  Abre := False;
+  Erro := ErOutroFormato;
+  if ATamChave > 0 then
+    Abre := TIndice.Abre(Nome, ATamChave + SizeOf(LongInt), ATamPagina,
+      AMaxPaginas);
+end;
+
+{ O dado vai com o byte mais alto primeiro: a ordem dos bytes e a do numero }
+procedure TIndiceRepetido.Compoe(var Chave; Dado: LongInt; var K);
+var
+  D: array[0..3] of Byte absolute Dado;
+  i: Integer;
+begin
+  Move(Chave, K, TamSo);
+  for i := 0 to 3 do TChave(K)[TamSo + i] := D[3 - i];
+end;
+
+function TIndiceRepetido.Insere(var Chave; Dado: LongInt): Boolean;
+var
+  K: TChave;
+begin
+  Compoe(Chave, Dado, K);
+  Insere := TIndice.Insere(K, Dado);
+end;
+
+function TIndiceRepetido.Remove(var Chave; Dado: LongInt): Boolean;
+var
+  K: TChave;
+begin
+  Compoe(Chave, Dado, K);
+  Remove := TIndice.Remove(K);
+end;
+
+function TIndiceRepetido.Acha(var Chave; var Dado: LongInt): Boolean;
+var
+  C: TCursor;
+begin
+  Acha := False;
+  if APartirDe(C, Chave) then Acha := ProximoIgual(C, Chave, Dado);
+end;
+
+function TIndiceRepetido.APartirDe(var C: TCursor; var Chave): Boolean;
+var
+  K: TChave;
+begin
+  Compoe(Chave, 0, K);
+  APartirDe := TIndice.APartirDe(C, K);
+end;
+
+function TIndiceRepetido.Proximo(var C: TCursor; var Chave;
+                                 var Dado: LongInt): Boolean;
+var
+  K: TChave;
+begin
+  Proximo := False;
+  if not TIndice.Proximo(C, K, Dado) then Exit;
+  Move(K, Chave, TamSo);
+  Proximo := True;
+end;
+
+function TIndiceRepetido.ProximoIgual(var C: TCursor; var Chave;
+                                      var Dado: LongInt): Boolean;
+var
+  K: TChave;
+  D: LongInt;
+begin
+  ProximoIgual := False;
+  if not TIndice.Proximo(C, K, D) then Exit;
+  if ComparaBytes(K, Chave, TamSo) <> 0 then Exit;
+  Dado := D;
+  ProximoIgual := True;
 end;
 
 end.

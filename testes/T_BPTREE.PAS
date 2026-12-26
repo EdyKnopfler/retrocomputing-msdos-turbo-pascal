@@ -720,6 +720,71 @@ begin
   Encerra(B, Nome2);
 end;
 
+{ 300 registros espalhados em 6 chaves: cada chave ocupa varias folhas }
+procedure ChavesRepetidas;
+var
+  R: TIndiceRepetido;
+  C: TCursor;
+  K, X: TCh;
+  D: LongInt;
+  i, j, Antes: Integer;
+begin
+  Apaga(Nome1);
+  Confere('abre', R.Abre(Nome1, 2, 48, 8));          { nos de 4 }
+  R.Paginas.Sincrono := False;
+  for i := 0 to 299 do
+  begin
+    j := i * 7 mod 300;
+    Ch(j mod 6 * 10, K);
+    Confere('insere', R.Insere(K, j));
+  end;
+  Ch(20, K);
+  Confere('mesmo par: recusa', not R.Insere(K, 2));
+  ConfereInt('erro', ErChaveRepetida, R.Erro);
+
+  for j := 0 to 5 do
+  begin
+    Ch(j * 10, K);
+    Confere('procura', R.APartirDe(C, K));
+    for i := 0 to 49 do
+    begin
+      D := -1;
+      Confere('mais uma igual', R.ProximoIgual(C, K, D));
+      ConfereInt('em ordem de dado', i * 6 + j, D);
+    end;
+    Confere('acabaram as iguais', not R.ProximoIgual(C, K, D));
+  end;
+  Ch(25, K);
+  Confere('nao existe', not R.Acha(K, D));
+  ConfereInt('sem erro', 0, R.Erro);
+
+  { tira uma, e as irmas ficam }
+  Ch(20, K);
+  Confere('acha', R.Acha(K, D));
+  ConfereInt('a primeira', 2, D);
+  Confere('remove so ela', R.Remove(K, 2));
+  Confere('de novo nao', not R.Remove(K, 2));
+  Confere('acha a irma', R.Acha(K, D));
+  ConfereInt('a seguinte', 8, D);
+
+  Confere('fecha', R.Fecha);
+  Confere('como indice sem repeticao: recusa', not A.Abre(Nome1, 2, 48, 8));
+  Confere('reabre', R.Abre(Nome1, 2, 48, 8));
+  Confere('inicio', R.Inicio(C));
+  i := 0;
+  Antes := 0;
+  while R.Proximo(C, X, D) do
+  begin
+    Inc(i);
+    Confere('em ordem de chave', X[1] >= Antes);
+    Antes := X[1];
+    ConfereInt('chave e dado combinam', D mod 6 * 10, X[1]);
+  end;
+  ConfereInt('todas', 299, i);
+  Confere('fecha', R.Fecha);
+  Apaga(Nome1);
+end;
+
 procedure Tempos;
 const
   N = 2000;
@@ -796,6 +861,7 @@ begin
   Caso('falha sem sair do programa', FalhaSemSair);
   Caso('lote e reindexacao', Lote);
   Caso('CPF e EAN ao mesmo tempo', DoisIndices);
+  Caso('chaves repetidas', ChavesRepetidas);
   Caso('tempos', Tempos);
   Fim;
 end.
