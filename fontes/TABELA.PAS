@@ -23,7 +23,26 @@ unit Tabela;
       Acha := TTabela.Acha(Cpf, C);
     end;
 
-  Os tres virtuais sao obrigatorios. Se faltar algum, Abre para o programa
+  Indices secundarios (busca por nome...) aceitam repeticao. O construtor
+  da subclasse os declara, depois de TTabela.Inicia, e PegaSecundaria tira
+  do registro a chave de cada um:
+
+    const
+      PorNome = 1;                          (na ordem dos Secundario)
+    ...
+      Secundario(30, 16);                   (tamanho da chave, cache)
+    ...
+    procedure TClientes.PegaSecundaria(N: Integer; var R; var Chave);
+    begin
+      case N of
+        PorNome: ChaveTexto(TCliente(R).Nome, Chave, 30);
+      end;
+    end;
+
+  Os arquivos sao .IX1, .IX2... Declarar um novo numa tabela que ja tem
+  dados so exige reindexar.
+
+  Os tres primeiros virtuais sao obrigatorios. Se faltar algum, Abre para o programa
   com o erro 211.
 
   O .DAT tem so os registros, crus. O espaco dos excluidos so volta com
@@ -36,9 +55,13 @@ interface
 uses Cache, BPTree;
 
 const
-  ErMetodoAbstrato = 211;           { erro de execucao }
+  ErMetodoAbstrato = 211;           { erros de execucao }
+  ErMuitosIndices = 201;
+  MaxSecundarios = 8;
 
 type
+  PSecundario = ^TIndiceRepetido;
+
   TTabela = object
     Erro: Integer;                  { da ultima operacao; 0 = nenhum }
     PrecisaReindexar: Boolean;      { ate la, so Reindexa funciona }
@@ -51,6 +74,9 @@ type
     Dados: TCache;                  { uma pagina por registro }
     Indice: TIndice;
     Reg: PPagina;                   { um registro, para uso temporario }
+    QtdSec: Integer;
+    Sec: array[1..MaxSecundarios] of PSecundario;
+    TamSec, PagSec: array[1..MaxSecundarios] of Word;
 
     { Paginas: tamanho do cache de cada arquivo }
     constructor Inicia(ANome: string; ATamReg, ATamChave,
@@ -60,6 +86,10 @@ type
     procedure PegaChave(var R; var Chave); virtual;
     function Excluido(var R): Boolean; virtual;
     procedure MarcaExcluido(var R; Sim: Boolean); virtual;
+    procedure PegaSecundaria(N: Integer; var R; var Chave); virtual;
+
+    { Para o construtor da subclasse }
+    procedure Secundario(ATamChave, APaginas: Word);
 
     { Cria os arquivos se nao existirem }
     function Abre: Boolean;
@@ -80,7 +110,16 @@ type
     function APartirDe(var C: TCursor; var Chave): Boolean;
     function Proximo(var C: TCursor; var R): Boolean;
 
+    { O mesmo, pelo indice secundario N }
+    function InicioPor(N: Integer; var C: TCursor): Boolean;
+    function APartirDePor(N: Integer; var C: TCursor; var Chave): Boolean;
+    function ProximoPor(N: Integer; var C: TCursor; var R): Boolean;
+
     { interno }
+    procedure LiberaTudo;
+    function PoeSecundarias(var R; Pos: LongInt): Boolean;
+    function TiraSecundarias(var R; Pos: LongInt; Ate: Integer): Boolean;
+    function TrocaSecundarias(var Velho, Novo; Pos: LongInt): Boolean;
     function Pode: Boolean;
     function Onde(var Chave; var Pos: LongInt): Boolean;
     function LePos(Pos: LongInt; var R): Boolean;
@@ -95,6 +134,17 @@ uses Chaves;
 type
   TChave = array[0..MaxTamChave - 1] of Byte;
 
+function Existe(Nome: string): Boolean;
+var
+  F: file;
+begin
+  Assign(F, Nome);
+  Reset(F, 1);
+  Existe := IOResult = 0;
+  Close(F);
+  if IOResult <> 0 then;
+end;
+
 constructor TTabela.Inicia(ANome: string; ATamReg, ATamChave,
                            APagDados, APagIndice: Word);
 begin
@@ -107,6 +157,15 @@ begin
   Repetidos := 0;
   Retirados := 0;
   PrecisaReindexar := False;
+  QtdSec := 0;
+end;
+
+procedure TTabela.Secundario(ATamChave, APaginas: Word);
+begin
+  if QtdSec = MaxSecundarios then RunError(ErMuitosIndices);
+  Inc(QtdSec);
+  TamSec[QtdSec] := ATamChave;
+  PagSec[QtdSec] := APaginas;
 end;
 
 { ---------------- o que a subclasse tem que definir ---------------- }
@@ -126,62 +185,112 @@ begin
   RunError(ErMetodoAbstrato);
 end;
 
+procedure TTabela.PegaSecundaria(N: Integer; var R; var Chave);
+begin
+  RunError(ErMetodoAbstrato);
+end;
+
 { ---------------- abrir, fechar, reindexar ---------------- }
 
 function TTabela.Abre: Boolean;
 var
-  F: file;
   K: TChave;
-  TinhaIndice: Boolean;
+  N, Abertos: Integer;
+  Falta: Boolean;                   { indice que sumiu, ou e novo }
+  Ext: string[4];
+
+  { Fecha o que ja abriu e devolve a memoria }
+  procedure Desiste(Codigo: Integer);
+  var
+    i: Integer;
+  begin
+    if Abertos >= 0 then if Dados.Fecha then;
+    if Abertos >= 1 then if Indice.Fecha then;
+    for i := 2 to Abertos do if Sec[i - 1]^.Fecha then;
+    LiberaTudo;
+    Erro := Codigo;
+  end;
+
 begin
   Abre := False;
-  if MaxAvail < TamReg then
+  PrecisaReindexar := False;
+  Reg := nil;
+  for N := 1 to MaxSecundarios do Sec[N] := nil;
+  Abertos := -1;                    { 0 = dados, 1 = o principal, 2... }
+  if MaxAvail < TamReg + LongInt(QtdSec) * SizeOf(TIndiceRepetido) then
   begin
     Erro := ErSemMemoria;
     Exit;
   end;
   GetMem(Reg, TamReg);
+  for N := 1 to QtdSec do New(Sec[N]);
 
-  { chama os tres ja: metodo esquecido aparece aqui, e nao no meio do uso }
+  { chama todos ja: metodo esquecido aparece aqui, e nao no meio do uso }
   FillChar(Reg^, TamReg, 0);
   MarcaExcluido(Reg^, False);
   if Excluido(Reg^) then;
   PegaChave(Reg^, K);
+  for N := 1 to QtdSec do PegaSecundaria(N, Reg^, K);
 
-  Assign(F, Nome + '.IDX');
-  Reset(F, 1);
-  TinhaIndice := IOResult = 0;
-  if TinhaIndice then Close(F);
-
-  if Dados.Abre(Nome + '.DAT', TamReg, PagDados) then
+  if not Dados.Abre(Nome + '.DAT', TamReg, PagDados) then
   begin
-    if Indice.Abre(Nome + '.IDX', TamChave, 512, PagIndice) then
+    Desiste(Dados.Erro);
+    Exit;
+  end;
+  Abertos := 0;
+
+  Falta := not Existe(Nome + '.IDX');
+  if not Indice.Abre(Nome + '.IDX', TamChave, 512, PagIndice) then
+  begin
+    Desiste(Indice.Erro);
+    Exit;
+  end;
+  Abertos := 1;
+  PrecisaReindexar := Indice.Danificado;
+
+  for N := 1 to QtdSec do
+  begin
+    Ext := '.IX' + Chr(Ord('0') + N);
+    if not Existe(Nome + Ext) then Falta := True;
+    if not Sec[N]^.Abre(Nome + Ext, TamSec[N], 512, PagSec[N]) then
     begin
-      Erro := 0;
-      { indice sumiu e ha dados: fica marcado ate Reindexa }
-      if not TinhaIndice and (Dados.NumPaginas > 0) then
-      begin
-        if Indice.ComecaLote(True) then;
-        Erro := Indice.Erro;
-        PrecisaReindexar := True;
-      end
-      else PrecisaReindexar := Indice.Danificado;
-      Abre := True;
+      Desiste(Sec[N]^.Erro);
       Exit;
     end;
+    Inc(Abertos);
+    if Sec[N]^.Danificado then PrecisaReindexar := True;
+  end;
+
+  Erro := 0;
+  if Falta and (Dados.NumPaginas > 0) then
+  begin
+    { marca no principal, em disco: vale ate Reindexa }
+    if Indice.ComecaLote(True) then;
     Erro := Indice.Erro;
-    if Dados.Fecha then;
-  end
-  else Erro := Dados.Erro;
-  FreeMem(Reg, TamReg);
+    PrecisaReindexar := True;
+  end;
+  Abre := True;
+end;
+
+procedure TTabela.LiberaTudo;
+var
+  N: Integer;
+begin
+  for N := QtdSec downto 1 do
+    if Sec[N] <> nil then Dispose(Sec[N]);
+  if Reg <> nil then FreeMem(Reg, TamReg);
 end;
 
 function TTabela.Fecha: Boolean;
+var
+  N: Integer;
 begin
   Erro := 0;
   if not Dados.Fecha then Erro := Dados.Erro;
   if not Indice.Fecha then Erro := Indice.Erro;
-  FreeMem(Reg, TamReg);
+  for N := 1 to QtdSec do
+    if not Sec[N]^.Fecha then Erro := Sec[N]^.Erro;
+  LiberaTudo;
   Fecha := Erro = 0;
 end;
 
@@ -191,6 +300,7 @@ function TTabela.Reindexa: Boolean;
 var
   Pos: LongInt;
   K: TChave;
+  N: Integer;
 begin
   Reindexa := False;
   Repetidos := 0;
@@ -200,6 +310,12 @@ begin
     Erro := Indice.Erro;
     Exit;
   end;
+  for N := 1 to QtdSec do
+    if not Sec[N]^.ComecaLote(True) then
+    begin
+      Erro := Sec[N]^.Erro;
+      Exit;
+    end;
   Pos := Dados.NumPaginas;
   while Pos > 0 do
   begin
@@ -208,7 +324,11 @@ begin
     if Vale(Reg^) then
     begin
       PegaChave(Reg^, K);
-      if not Indice.Insere(K, Pos) then
+      if Indice.Insere(K, Pos) then
+      begin
+        if not PoeSecundarias(Reg^, Pos) then Exit;
+      end
+      else
         if Indice.Erro = ErChaveRepetida then
         begin
           Inc(Repetidos);
@@ -222,6 +342,12 @@ begin
         end;
     end;
   end;
+  for N := 1 to QtdSec do
+    if not Sec[N]^.TerminaLote then
+    begin
+      Erro := Sec[N]^.Erro;
+      Exit;
+    end;
   if Indice.TerminaLote then PrecisaReindexar := False;
   Erro := Indice.Erro;
   Reindexa := not PrecisaReindexar;
@@ -345,6 +471,71 @@ begin
   Onde := True;
 end;
 
+{ Se um falhar, tira dos que ja receberam }
+function TTabela.PoeSecundarias(var R; Pos: LongInt): Boolean;
+var
+  N, Codigo: Integer;
+  K: TChave;
+begin
+  PoeSecundarias := False;
+  for N := 1 to QtdSec do
+  begin
+    PegaSecundaria(N, R, K);
+    if not Sec[N]^.Insere(K, Pos) then
+    begin
+      Codigo := Sec[N]^.Erro;
+      if Sec[N]^.Danificado or not TiraSecundarias(R, Pos, N - 1) then
+        PrecisaReindexar := True;
+      Erro := Codigo;
+      Exit;
+    end;
+  end;
+  PoeSecundarias := True;
+end;
+
+{ Dos indices 1 a Ate }
+function TTabela.TiraSecundarias(var R; Pos: LongInt; Ate: Integer): Boolean;
+var
+  N: Integer;
+  K: TChave;
+begin
+  TiraSecundarias := True;
+  for N := 1 to Ate do
+  begin
+    PegaSecundaria(N, R, K);
+    if not Sec[N]^.Remove(K, Pos) then
+    begin
+      Erro := Sec[N]^.Erro;
+      if Erro = 0 then Erro := ErPrecisaReindexar;    { deveria estar la }
+      PrecisaReindexar := True;
+      TiraSecundarias := False;
+    end;
+  end;
+end;
+
+{ So mexe nos indices em que a chave mudou }
+function TTabela.TrocaSecundarias(var Velho, Novo; Pos: LongInt): Boolean;
+var
+  N: Integer;
+  KV, KN: TChave;
+begin
+  TrocaSecundarias := False;
+  for N := 1 to QtdSec do
+  begin
+    PegaSecundaria(N, Velho, KV);
+    PegaSecundaria(N, Novo, KN);
+    if ComparaBytes(KV, KN, TamSec[N]) <> 0 then
+      if not (Sec[N]^.Insere(KN, Pos) and Sec[N]^.Remove(KV, Pos)) then
+      begin
+        Erro := Sec[N]^.Erro;
+        if Erro = 0 then Erro := ErPrecisaReindexar;
+        PrecisaReindexar := True;
+        Exit;
+      end;
+  end;
+  TrocaSecundarias := True;
+end;
+
 { ---------------- uso ---------------- }
 
 function TTabela.Acha(var Chave, R): Boolean;
@@ -359,6 +550,7 @@ end;
 
 function TTabela.Insere(var R): Boolean;
 var
+  Codigo: Integer;
   Pos: LongInt;
   K: TChave;
 begin
@@ -370,15 +562,23 @@ begin
   MarcaExcluido(R, False);
   Pos := Dados.NumPaginas;
   if not GravaPos(-1, R) then Exit;
-  if Indice.Insere(K, Pos) then Insere := True
-  else
+  { o principal por ultimo: quem esta nele esta em todos }
+  Codigo := 0;
+  if not PoeSecundarias(R, Pos) then Codigo := Erro
+  else if not Indice.Insere(K, Pos) then
+  begin
+    Codigo := Indice.Erro;
+    if not TiraSecundarias(R, Pos, QtdSec) then PrecisaReindexar := True;
+  end;
+  if Codigo <> 0 then
   begin
     { sem indice o registro nao existe: desfaz }
     Move(R, Reg^, TamReg);
     MarcaExcluido(Reg^, True);
-    if GravaPos(Pos, Reg^) then;
-    Erro := Indice.Erro;
+    if not GravaPos(Pos, Reg^) then PrecisaReindexar := True;
   end;
+  Erro := Codigo;
+  Insere := Codigo = 0;
 end;
 
 function TTabela.Altera(var Chave, R): Boolean;
@@ -405,6 +605,7 @@ begin
       PrecisaReindexar := True;     { os dados ja tem a chave nova }
       Exit;
     end;
+  if not TrocaSecundarias(Reg^, R, Pos) then Exit;    { Reg^ = como era }
   Altera := True;
 end;
 
@@ -416,7 +617,8 @@ begin
   if not Onde(Chave, Pos) then Exit;
   MarcaExcluido(Reg^, True);
   if not GravaPos(Pos, Reg^) then Exit;
-  if Indice.Remove(Chave) then Exclui := True
+  if Indice.Remove(Chave) then
+    Exclui := TiraSecundarias(Reg^, Pos, QtdSec)
   else
   begin
     Erro := Indice.Erro;
@@ -449,6 +651,51 @@ begin
   if not Pode then Exit;
   if Indice.Proximo(C, K, Pos) then Proximo := LePos(Pos, R)
   else Erro := Indice.Erro;
+end;
+
+{ ---------------- pelos secundarios ---------------- }
+
+function TTabela.InicioPor(N: Integer; var C: TCursor): Boolean;
+begin
+  InicioPor := False;
+  if not Pode then Exit;
+  InicioPor := Sec[N]^.Inicio(C);
+  Erro := Sec[N]^.Erro;
+end;
+
+function TTabela.APartirDePor(N: Integer; var C: TCursor;
+                              var Chave): Boolean;
+begin
+  APartirDePor := False;
+  if not Pode then Exit;
+  APartirDePor := Sec[N]^.APartirDe(C, Chave);
+  Erro := Sec[N]^.Erro;
+end;
+
+{ Confere o registro com o indice: uma queda no meio de uma alteracao pode
+  ter deixado os dois em desacordo }
+function TTabela.ProximoPor(N: Integer; var C: TCursor; var R): Boolean;
+var
+  K, KR: TChave;
+  Pos: LongInt;
+begin
+  ProximoPor := False;
+  if not Pode then Exit;
+  if not Sec[N]^.Proximo(C, K, Pos) then
+  begin
+    Erro := Sec[N]^.Erro;
+    Exit;
+  end;
+  if not LePos(Pos, Reg^) then Exit;
+  PegaSecundaria(N, Reg^, KR);
+  if not Vale(Reg^) or (ComparaBytes(K, KR, TamSec[N]) <> 0) then
+  begin
+    PrecisaReindexar := True;
+    Erro := ErPrecisaReindexar;
+    Exit;
+  end;
+  Move(Reg^, R, TamReg);
+  ProximoPor := True;
 end;
 
 end.

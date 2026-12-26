@@ -4,7 +4,7 @@ program T_Tabela;
   lugares e formatos diferentes, de proposito. }
 {$I-}
 
-uses Testes, BPTree, Tabela;
+uses Testes, Chaves, BPTree, Tabela;
 
 type
   TCpf = array[1..11] of Char;
@@ -45,12 +45,38 @@ type
     function Exclui(Ean: TEan): Boolean;
   end;
 
+  { com dois indices secundarios }
+  TPessoa = record
+    Excluido: Boolean;
+    Codigo: array[1..2] of Byte;
+    Nome: string[20];
+    Cidade: string[15];
+  end;
+  TChNome = array[1..20] of Char;
+  TChCidade = array[1..15] of Char;
+
+  TPessoas = object(TTabela)
+    constructor Inicia(ComCidade: Boolean);
+    procedure PegaChave(var R; var Chave); virtual;
+    function Excluido(var R): Boolean; virtual;
+    procedure MarcaExcluido(var R; Sim: Boolean); virtual;
+    procedure PegaSecundaria(N: Integer; var R; var Chave); virtual;
+    function Insere(Cod: Integer; ANome, ACidade: string): Boolean;
+    function Altera(Cod, Novo: Integer; ANome, ACidade: string): Boolean;
+    function Exclui(Cod: Integer): Boolean;
+    function Lista(N: Integer; Desde: string): string;
+  end;
+
 const
+  PorNome = 1;
+  PorCidade = 2;
+  ArqPes = 'C:\T_PES';
   ArqCli = 'C:\T_CLI';
   ArqPro = 'C:\T_PRO';
 
 var
   Cli: TClientes;
+  Pes: TPessoas;
   Pro: TProdutos;
 
 { ---------------- clientes ---------------- }
@@ -142,6 +168,88 @@ begin
   Exclui := TTabela.Exclui(Ean);
 end;
 
+{ ---------------- pessoas ---------------- }
+
+constructor TPessoas.Inicia(ComCidade: Boolean);
+begin
+  TTabela.Inicia(ArqPes, SizeOf(TPessoa), 2, 8, 8);
+  Secundario(SizeOf(TChNome), 8);
+  if ComCidade then Secundario(SizeOf(TChCidade), 8);
+end;
+
+procedure TPessoas.PegaChave(var R; var Chave);
+begin
+  Move(TPessoa(R).Codigo, Chave, 2);
+end;
+
+function TPessoas.Excluido(var R): Boolean;
+begin
+  Excluido := TPessoa(R).Excluido;
+end;
+
+procedure TPessoas.MarcaExcluido(var R; Sim: Boolean);
+begin
+  TPessoa(R).Excluido := Sim;
+end;
+
+procedure TPessoas.PegaSecundaria(N: Integer; var R; var Chave);
+begin
+  case N of
+    PorNome: ChaveTexto(TPessoa(R).Nome, Chave, SizeOf(TChNome));
+    PorCidade: ChaveTexto(TPessoa(R).Cidade, Chave, SizeOf(TChCidade));
+  end;
+end;
+
+procedure Pessoa(Cod: Integer; Nome, Cidade: string; var P: TPessoa);
+begin
+  FillChar(P, SizeOf(P), 0);
+  P.Codigo[1] := Hi(Cod);
+  P.Codigo[2] := Lo(Cod);
+  P.Nome := Nome;
+  P.Cidade := Cidade;
+end;
+
+function TPessoas.Insere(Cod: Integer; ANome, ACidade: string): Boolean;
+var
+  P: TPessoa;
+begin
+  Pessoa(Cod, ANome, ACidade, P);
+  Insere := TTabela.Insere(P);
+end;
+
+function TPessoas.Altera(Cod, Novo: Integer; ANome, ACidade: string): Boolean;
+var
+  Velha, P: TPessoa;
+begin
+  Pessoa(Cod, '', '', Velha);
+  Pessoa(Novo, ANome, ACidade, P);
+  Altera := TTabela.Altera(Velha.Codigo, P);
+end;
+
+function TPessoas.Exclui(Cod: Integer): Boolean;
+var
+  P: TPessoa;
+begin
+  Pessoa(Cod, '', '', P);
+  Exclui := TTabela.Exclui(P.Codigo);
+end;
+
+{ Os codigos (ate 9), na ordem do indice N, a partir do texto }
+function TPessoas.Lista(N: Integer; Desde: string): string;
+var
+  C: TCursor;
+  K: array[1..20] of Char;
+  P: TPessoa;
+  S: string;
+begin
+  S := '';
+  ChaveTexto(Desde, K, TamSec[N]);
+  if APartirDePor(N, C, K) then
+    while ProximoPor(N, C, P) do S := S + Chr(48 + P.Codigo[2]);
+  if Erro <> 0 then S := S + '!';
+  Lista := S;
+end;
+
 { ---------------- apoio ---------------- }
 
 procedure Apaga(Nome: string);
@@ -159,6 +267,10 @@ begin
   Apaga(ArqCli + '.IDX');
   Apaga(ArqPro + '.DAT');
   Apaga(ArqPro + '.IDX');
+  Apaga(ArqPes + '.DAT');
+  Apaga(ArqPes + '.IDX');
+  Apaga(ArqPes + '.IX1');
+  Apaga(ArqPes + '.IX2');
 end;
 
 procedure Cpf(K: Integer; var C: TCpf);
@@ -481,6 +593,148 @@ begin
   Encerra;
 end;
 
+procedure CriaPessoas;
+begin
+  ApagaTudo;
+  Pes.Inicia(True);
+  Confere('abre', Pes.Abre);
+  Confere('1', Pes.Insere(1, 'Jose da Silva', 'Uberaba'));
+  Confere('2', Pes.Insere(2, 'Maria', 'Araxa'));
+  Confere('3', Pes.Insere(3, 'jose da silva', 'Araxa'));
+  Confere('4', Pes.Insere(4, 'Ana', 'Uberaba'));
+  Confere('5', Pes.Insere(5, 'Josefina', 'Patos'));
+end;
+
+procedure BuscaPorNome;
+var
+  C: TCursor;
+  P: TPessoa;
+begin
+  CriaPessoas;
+  ConfereTxt('por nome', '41352', Pes.Lista(PorNome, ''));
+  ConfereTxt('a partir de JOS', '1352', Pes.Lista(PorNome, 'jos'));
+  ConfereTxt('por cidade', '23514', Pes.Lista(PorCidade, ''));
+  ConfereTxt('depois de todos', '', Pes.Lista(PorNome, 'Z'));
+  Confere('inicio', Pes.InicioPor(PorNome, C));
+  Confere('registro inteiro', Pes.ProximoPor(PorNome, C, P));
+  ConfereTxt('nome', 'Ana', P.Nome);
+  ConfereTxt('cidade', 'Uberaba', P.Cidade);
+  Confere('codigo repetido', not Pes.Insere(2, 'Outra', 'Outra'));
+  ConfereTxt('nao entrou nos indices', '41352', Pes.Lista(PorNome, ''));
+  Confere('fecha', Pes.Fecha);
+  Confere('reabre', Pes.Abre);
+  ConfereTxt('continua', '23514', Pes.Lista(PorCidade, ''));
+  Confere('fecha', Pes.Fecha);
+  ApagaTudo;
+end;
+
+procedure AlteraEExclui;
+begin
+  CriaPessoas;
+  Confere('muda o nome', Pes.Altera(4, 4, 'Zilda', 'Uberaba'));
+  ConfereTxt('por nome', '13524', Pes.Lista(PorNome, ''));
+  ConfereTxt('cidade igual', '23514', Pes.Lista(PorCidade, ''));
+  Confere('muda so o codigo', Pes.Altera(2, 9, 'Maria', 'Araxa'));
+  ConfereTxt('por nome', '13594', Pes.Lista(PorNome, ''));
+  Confere('exclui um dos dois Jose', Pes.Exclui(1));
+  ConfereTxt('o outro fica', '3594', Pes.Lista(PorNome, ''));
+  ConfereTxt('por cidade', '9354', Pes.Lista(PorCidade, ''));
+  Confere('compacta', Pes.Compacta);
+  ConfereInt('tirou 1', 1, Pes.Retirados);
+  ConfereTxt('por nome', '3594', Pes.Lista(PorNome, ''));
+  ConfereTxt('por cidade', '9354', Pes.Lista(PorCidade, ''));
+  Confere('fecha', Pes.Fecha);
+  ApagaTudo;
+end;
+
+{ Tabela que ja existia e ganha a busca por cidade }
+procedure SecundarioNovo;
+var
+  Memoria: LongInt;
+begin
+  ApagaTudo;
+  Memoria := MemAvail;
+  Pes.Inicia(False);
+  Confere('abre', Pes.Abre);
+  Confere('1', Pes.Insere(1, 'Beto', 'Patos'));
+  Confere('2', Pes.Insere(2, 'Ana', 'Uberaba'));
+  Confere('3', Pes.Insere(3, 'Caio', 'Araxa'));
+  Confere('fecha', Pes.Fecha);
+  Pes.Inicia(True);
+  Confere('abre com mais um', Pes.Abre);
+  Confere('pede para reindexar', Pes.PrecisaReindexar);
+  Confere('reindexa', Pes.Reindexa);
+  ConfereTxt('por nome', '213', Pes.Lista(PorNome, ''));
+  ConfereTxt('por cidade', '312', Pes.Lista(PorCidade, ''));
+  Confere('fecha', Pes.Fecha);
+  ConfereInt('memoria devolvida', Memoria, MemAvail);
+  ApagaTudo;
+end;
+
+{ Queda depois de gravar os dados e antes de mexer nos indices }
+procedure SecundarioAtrasado;
+var
+  F: file of TPessoa;
+  P: TPessoa;
+begin
+  CriaPessoas;
+  Confere('fecha', Pes.Fecha);
+  Assign(F, ArqPes + '.DAT');
+  Reset(F);
+  Seek(F, 1);
+  Pessoa(2, 'Bia', 'Araxa', P);
+  Write(F, P);
+  Close(F);
+  Confere('abre', Pes.Abre);
+  ConfereTxt('para na que nao bate', '4135!', Pes.Lista(PorNome, ''));
+  ConfereInt('erro', ErPrecisaReindexar, Pes.Erro);
+  Confere('reindexa', Pes.Reindexa);
+  ConfereTxt('certo de novo', '42135', Pes.Lista(PorNome, ''));
+  Confere('fecha', Pes.Fecha);
+  ApagaTudo;
+end;
+
+procedure TemposSecundarios;
+var
+  i: Integer;
+  T: LongInt;
+  S: string[6];
+  C: TCursor;
+  P: TPessoa;
+
+  procedure Diz(M: string; Qtd: Integer);
+  var
+    X: string[12];
+  begin
+    Str((MemL[$40:$6C] - T) * 54.9254 / Qtd:0:2, X);
+    Nota(M + ': ' + X + ' ms por registro');
+  end;
+
+begin
+  ApagaTudo;
+  Pes.Inicia(True);
+  Confere('abre', Pes.Abre);
+  T := MemL[$40:$6C];
+  for i := 1 to 500 do
+  begin
+    Str(LongInt(i) * 377 mod 503 + 1000, S);
+    if not Pes.Insere(i, 'Nome ' + S, 'Cidade ' + S[4]) then
+      Confere('insere', False);
+  end;
+  Diz('cadastrar com 2 secundarios', 500);
+  T := MemL[$40:$6C];
+  Confere('inicio', Pes.InicioPor(PorNome, C));
+  i := 0;
+  while Pes.ProximoPor(PorNome, C, P) do Inc(i);
+  Diz('listar por nome', 500);
+  ConfereInt('todos', 500, i);
+  T := MemL[$40:$6C];
+  Confere('reindexa', Pes.Reindexa);
+  Diz('reindexar os 3 indices', 500);
+  Confere('fecha', Pes.Fecha);
+  ApagaTudo;
+end;
+
 procedure Tempos;
 const
   N = 1000;
@@ -530,6 +784,11 @@ begin
   Caso('compacta', CompactaTudo);
   Caso('compactacao interrompida', CompactaInterrompida);
   Caso('duas tabelas', DuasTabelas);
+  Caso('busca por nome e cidade', BuscaPorNome);
+  Caso('altera e exclui com secundarios', AlteraEExclui);
+  Caso('secundario novo em tabela antiga', SecundarioNovo);
+  Caso('secundario atrasado por queda', SecundarioAtrasado);
   Caso('tempos', Tempos);
+  Caso('tempos com secundarios', TemposSecundarios);
   Fim;
 end.

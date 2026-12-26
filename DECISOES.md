@@ -69,6 +69,7 @@ testa sozinho com `ferramentas/roda.js`.
 | B+Tree, 2000 EANs, cache de 32: inserir em lote / buscar / inserir esperando o disco | 6,87 / 5,99 / 6,59 ms | T_BPTREE |
 | Relatório de 10.000 vendas, 1.899 produtos: toda a memória / 60.000 bytes / 8.000 bytes | 24,4 / 30,2 / 40,5 s | RELAT |
 | Tabela com 1000 registros: cadastrar / achar / reindexar / compactar com metade excluída, por registro | 16,92 / 5,93 / 7,41 / 7,41 ms | T_TABELA |
+| Tabela de 500 com 2 secundários: cadastrar / listar por nome / reindexar os 3 | 33,28 / 5,27 / 17,91 ms | T_TABELA |
 
 O PCjs não imita a demora mecânica do HD: num disco real da época, os tempos com
 disco seriam bem maiores.
@@ -92,6 +93,14 @@ principalmente mover registros e calcular posições.
 - Espaço de excluídos volta só com `Compacta` (decisão do usuário: custo jogado para fora
   do expediente, como na época). Trabalha no próprio arquivo e reindexa em seguida; queda
   no meio deixa registros em dobro, nunca de menos, e o índice marcado.
+- Índices secundários (até 8, `.IX1` em diante, com repetição): a subclasse declara cada um
+  com `Secundario` no construtor e tira a chave em `PegaSecundaria`. Declarar um novo em
+  tabela que já tem dados só exige reindexar.
+- Ordem: dados, secundários, principal. `ProximoPor` confere o registro com o índice e
+  exige reindexar se não baterem. Queda no meio de um cadastro pode deixar o registro
+  visível por nome e não pela chave, até reindexar.
+- `ChaveTexto` (em `CHAVES.PAS`): maiúsculas e espaços até o tamanho. Só trata letras
+  sem acento; depende da decisão sobre acentos.
 - Erro de programação falhar alto na execução basta; não precisa ser pego na compilação.
 
 ## Ordenação externa e agregação (2026-12-25)
@@ -125,8 +134,7 @@ principalmente mover registros e calcular posições.
   do disco; páginas maiores perderiam essa garantia.
 - Repetição é opcional: `TIndiceRepetido` (subclasse) guarda chave + dado como chave, que
   assim nunca se repete na árvore. Custa 4 bytes por entrada; `Remove` recebe também o
-  dado, para saber qual tirar. A `TTabela` ainda só tem o índice da chave única; índices
-  secundários (busca por nome) não estão feitos.
+  dado, para saber qual tirar. É o índice secundário da `TTabela`.
 - 15 casos em `testes/T_BPTREE.PAS`, incluindo queda simulada em cada uma das 13
   gravações de uma divisão em 3 níveis (INT 21h interceptado). Oito defeitos
   plantados, todos acusados.
@@ -165,6 +173,8 @@ principalmente mover registros e calcular posições.
 
 ## Armadilhas do Turbo Pascal
 
+- Variável de `for` tem que ser local ao procedimento; parâmetro de método não pode ter
+  o nome de um campo do objeto.
 - O heap não é compactado: `MemAvail` pode ser grande e `MaxAvail` pequeno.
 - Primeiro registro do arquivo é `Seek(f, 0)`.
 - `Eof` avisa antes da leitura (no QBasic, depois).
