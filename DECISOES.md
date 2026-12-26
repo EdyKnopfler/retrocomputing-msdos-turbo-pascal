@@ -53,7 +53,6 @@ testa sozinho com `ferramentas/roda.js`.
 
 ### Propostas do Claude, ainda sem confirmação explícita do usuário
 
-- Dados e índice em arquivos separados (a B+Tree guarda chave e RRN).
 - Config: mínimo de 8 páginas; se não couber na memória, reduzir e avisar.
 
 ## Medições (TP 5.5 na página do 286; fontes em `medicoes/`)
@@ -69,6 +68,7 @@ testa sozinho com `ferramentas/roda.js`.
 | Cache: página na memória / fora / Grava síncrona / sem esperar | 0,29 / 3,84 / 3,30 / 1,10 ms | T_CACHE |
 | B+Tree, 2000 EANs, cache de 32: inserir em lote / buscar / inserir esperando o disco | 6,87 / 5,99 / 6,59 ms | T_BPTREE |
 | Relatório de 10.000 vendas, 1.899 produtos: toda a memória / 60.000 bytes / 8.000 bytes | 24,4 / 30,2 / 40,5 s | RELAT |
+| Tabela com 1000 registros: cadastrar / achar / reindexar, por registro | 16,92 / 5,93 / 8,46 ms | T_TABELA |
 
 O PCjs não imita a demora mecânica do HD: num disco real da época, os tempos com
 disco seriam bem maiores.
@@ -77,6 +77,18 @@ Na ordenação são uns 78 us por comparação, e só uns 22 são da chamada: o 
 principalmente mover registros e calcular posições.
 
 `GEN` e `INST` são exemplos: ordenação genérica com objetos e com record + `Ctx`.
+
+## Tabela: registros + índice (`fontes/TABELA.PAS`, 2026-12-26)
+
+- `TTabela` é classe abstrata que integra o `.DAT` com o seu `.IDX`. Cada cadastro é uma
+  subclasse; o programa só chama a subclasse, que faz os casts num lugar só.
+- A subclasse sobrescreve `PegaChave`, `Excluido` e `MarcaExcluido`: a base não impõe
+  convenção de onde ficam. Esquecer um para em `Abre` com o erro 211.
+- `.DAT` sem cabeçalho, só registros crus (o cache usa uma página por registro).
+- Dados vão ao disco antes do índice. `Acha` confere se o registro bate com a chave; se
+  não bater, exige reindexar. Índice perdido: abre, avisa e exige reindexar.
+- `Reindexa` vai do fim para o começo: havendo chave repetida, vale o registro mais novo.
+- Espaço de excluídos não é reaproveitado (proposta do Claude, usuário ainda não opinou).
 
 ## Ordenação externa e agregação (2026-12-25)
 
@@ -161,10 +173,10 @@ principalmente mover registros e calcular posições.
 Cada etapa termina com um teste que roda sozinho e grava o resultado em texto.
 
 1. Base: unit de testes (pronta), comparação de chaves (pronta), red-black (pronta), dinheiro
-2. Cache de páginas (pronto); arquivo de registros
+2. Cache de páginas (pronto); arquivo de registros (pronto, em `TABELA.PAS`)
 3. B+Tree (pronta)
 4. External sort e agregação com red-black (prontos)
-5. Reconstrução dos índices
+5. Reconstrução dos índices (pronta: `Reindexa`; falta a opção de menu)
 6. Cadastros e telas
 7. Vendas
 8. Relatórios
