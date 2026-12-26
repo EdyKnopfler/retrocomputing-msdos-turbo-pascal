@@ -379,6 +379,75 @@ begin
   ConfereTxt('vale o novo', 'Cliente 2', NomeDe(2));
   FillChar(C, SizeOf(C), 0);
   Confere('o zerado nao entrou', not Cli.Acha(C.Cpf, C));
+  Confere('exclui', Tira(2));
+  Confere('reindexa outra vez', Cli.Reindexa);
+  ConfereTxt('o antigo nao ressuscita', '', NomeDe(2));
+  Encerra;
+end;
+
+procedure CompactaTudo;
+var
+  F: file of TCliente;
+  C: TCliente;
+  i: Integer;
+begin
+  Cria;
+  Confere('compacta vazia', Cli.Compacta);
+  for i := 1 to 90 do Confere('insere', Poe(i * 10 mod 91));
+  for i := 1 to 30 do Confere('exclui', Tira(i * 3));
+  ConfereInt('ocupa 90', 90, Cli.Dados.NumPaginas);
+  Confere('compacta', Cli.Compacta);
+  ConfereInt('tirou 30', 30, Cli.Retirados);
+  ConfereInt('ocupa 60', 60, Cli.Dados.NumPaginas);
+  for i := 1 to 90 do
+    if i mod 3 = 0 then ConfereTxt('excluido', '', NomeDe(i))
+    else Confere('continua', Pos('Cliente ', NomeDe(i)) = 1);
+  Confere('insere depois', Poe(3));
+  Confere('compacta sem excluidos', Cli.Compacta);
+  ConfereInt('nada a tirar', 0, Cli.Retirados);
+
+  for i := 1 to 90 do
+    if i mod 3 <> 0 then Confere('exclui', Tira(i));
+  Confere('compacta', Cli.Compacta);
+  Confere('fecha', Cli.Fecha);
+  Assign(F, ArqCli + '.DAT');
+  Reset(F);
+  ConfereInt('no disco, so um', 1, FileSize(F));
+  Read(F, C);
+  Close(F);
+  ConfereTxt('o certo', 'Cliente 3', C.Nome);
+  ApagaTudo;
+end;
+
+{ Como fica o arquivo se a luz cair antes do corte: 1, 3 e 4 ja desceram, e
+  as copias antigas do 3 e do 4 continuam no fim }
+procedure CompactaInterrompida;
+const
+  Ordem: array[1..5] of Integer = (1, 3, 4, 3, 4);
+var
+  F: file of TCliente;
+  C: TCliente;
+  i: Integer;
+begin
+  ApagaTudo;
+  Assign(F, ArqCli + '.DAT');
+  Rewrite(F);
+  for i := 1 to 5 do
+  begin
+    Cliente(Ordem[i], C);
+    Write(F, C);
+  end;
+  Close(F);
+  Cli.Inicia;
+  Confere('abre', Cli.Abre);
+  Confere('pede para reindexar', Cli.PrecisaReindexar);
+  Confere('compacta de novo', Cli.Compacta);
+  ConfereInt('dobrados', 2, Cli.Repetidos);
+  Confere('e na seguinte eles saem', Cli.Compacta);
+  ConfereInt('ficam 3', 3, Cli.Dados.NumPaginas);
+  ConfereTxt('1', 'Cliente 1', NomeDe(1));
+  ConfereTxt('3', 'Cliente 3', NomeDe(3));
+  ConfereTxt('4', 'Cliente 4', NomeDe(4));
   Encerra;
 end;
 
@@ -440,6 +509,12 @@ begin
   T := MemL[$40:$6C];
   Confere('reindexa', Cli.Reindexa);
   Diz('reindexar', N);
+  for i := 1 to N do
+    if Odd(i) then
+      if not Tira(LongInt(i) * 377 mod 1009) then Confere('exclui', False);
+  T := MemL[$40:$6C];
+  Confere('compacta', Cli.Compacta);
+  Diz('compactar, com metade excluida', N);
   Encerra;
 end;
 {$F-}
@@ -452,6 +527,8 @@ begin
   Caso('leitura em ordem', EmOrdem);
   Caso('indice perdido: reindexa', SemIndice);
   Caso('queda entre dados e indice', QuedaEntreOsDois);
+  Caso('compacta', CompactaTudo);
+  Caso('compactacao interrompida', CompactaInterrompida);
   Caso('duas tabelas', DuasTabelas);
   Caso('tempos', Tempos);
   Fim;

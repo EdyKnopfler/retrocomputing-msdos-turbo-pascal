@@ -26,8 +26,8 @@ unit Tabela;
   Os tres virtuais sao obrigatorios. Se faltar algum, Abre para o programa
   com o erro 211.
 
-  O .DAT tem so os registros, crus. O espaco dos excluidos nao e
-  reaproveitado. Dados vao para o disco antes do indice: se a luz cair entre
+  O .DAT tem so os registros, crus. O espaco dos excluidos so volta com
+  Compacta, para rodar com o sistema fora de operacao. Dados vao para o disco antes do indice: se a luz cair entre
   os dois, Reindexa acerta. }
 {$R-,S-,I-}
 
@@ -42,7 +42,8 @@ type
   TTabela = object
     Erro: Integer;                  { da ultima operacao; 0 = nenhum }
     PrecisaReindexar: Boolean;      { ate la, so Reindexa funciona }
-    Repetidos: LongInt;             { deixados de fora pela ultima Reindexa }
+    Repetidos: LongInt;             { que a ultima Reindexa marcou excluidos }
+    Retirados: LongInt;             { registros que a ultima Compacta tirou }
 
     { interno }
     Nome: string[66];
@@ -64,6 +65,7 @@ type
     function Abre: Boolean;
     function Fecha: Boolean;
     function Reindexa: Boolean;
+    function Compacta: Boolean;     { tira os excluidos e reindexa }
 
     { As de baixo a subclasse redeclara com os seus tipos.
       False com Erro = 0: a chave nao existe }
@@ -103,6 +105,7 @@ begin
   PagIndice := APagIndice;
   Erro := 0;
   Repetidos := 0;
+  Retirados := 0;
   PrecisaReindexar := False;
 end;
 
@@ -182,7 +185,8 @@ begin
   Fecha := Erro = 0;
 end;
 
-{ Do fim para o comeco: se houver chave repetida, vale o registro mais novo }
+{ Do fim para o comeco: se houver chave repetida, vale o registro mais novo,
+  e o outro e marcado excluido para nao voltar numa proxima vez }
 function TTabela.Reindexa: Boolean;
 var
   Pos: LongInt;
@@ -205,7 +209,12 @@ begin
     begin
       PegaChave(Reg^, K);
       if not Indice.Insere(K, Pos) then
-        if Indice.Erro = ErChaveRepetida then Inc(Repetidos)
+        if Indice.Erro = ErChaveRepetida then
+        begin
+          Inc(Repetidos);
+          MarcaExcluido(Reg^, True);
+          if not GravaPos(Pos, Reg^) then Exit;
+        end
         else
         begin
           Erro := Indice.Erro;
@@ -216,6 +225,48 @@ begin
   if Indice.TerminaLote then PrecisaReindexar := False;
   Erro := Indice.Erro;
   Reindexa := not PrecisaReindexar;
+end;
+
+{ No proprio arquivo: os que valem descem para ocupar os buracos, e o fim e
+  cortado. Uma queda no meio deixa registros em dobro, nunca de menos, e o
+  indice marcado; Reindexa tira os dobrados }
+function TTabela.Compacta: Boolean;
+var
+  Pos, Destino: LongInt;
+begin
+  Compacta := False;
+  Retirados := 0;
+  PrecisaReindexar := True;
+  if not Indice.ComecaLote(True) then
+  begin
+    Erro := Indice.Erro;
+    Exit;
+  end;
+  Pos := 0;
+  Destino := 0;
+  Erro := 0;
+  Dados.Sincrono := False;
+  while (Pos < Dados.NumPaginas) and (Erro = 0) do
+  begin
+    if LePos(Pos, Reg^) then
+      if Vale(Reg^) then
+      begin
+        if Destino < Pos then
+          if GravaPos(Destino, Reg^) then;
+        Inc(Destino);
+      end;
+    Inc(Pos);
+  end;
+  Dados.Sincrono := True;
+  if Erro <> 0 then Exit;
+  { so corta depois que as copias estao no disco }
+  if not (Dados.Sincroniza and Dados.Trunca(Destino)) then
+  begin
+    Erro := Dados.Erro;
+    Exit;
+  end;
+  Retirados := Pos - Destino;
+  Compacta := Reindexa;
 end;
 
 { ---------------- interno ---------------- }

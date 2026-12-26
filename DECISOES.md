@@ -68,7 +68,7 @@ testa sozinho com `ferramentas/roda.js`.
 | Cache: página na memória / fora / Grava síncrona / sem esperar | 0,29 / 3,84 / 3,30 / 1,10 ms | T_CACHE |
 | B+Tree, 2000 EANs, cache de 32: inserir em lote / buscar / inserir esperando o disco | 6,87 / 5,99 / 6,59 ms | T_BPTREE |
 | Relatório de 10.000 vendas, 1.899 produtos: toda a memória / 60.000 bytes / 8.000 bytes | 24,4 / 30,2 / 40,5 s | RELAT |
-| Tabela com 1000 registros: cadastrar / achar / reindexar, por registro | 16,92 / 5,93 / 8,46 ms | T_TABELA |
+| Tabela com 1000 registros: cadastrar / achar / reindexar / compactar com metade excluída, por registro | 16,92 / 5,93 / 7,41 / 7,41 ms | T_TABELA |
 
 O PCjs não imita a demora mecânica do HD: num disco real da época, os tempos com
 disco seriam bem maiores.
@@ -87,8 +87,12 @@ principalmente mover registros e calcular posições.
 - `.DAT` sem cabeçalho, só registros crus (o cache usa uma página por registro).
 - Dados vão ao disco antes do índice. `Acha` confere se o registro bate com a chave; se
   não bater, exige reindexar. Índice perdido: abre, avisa e exige reindexar.
-- `Reindexa` vai do fim para o começo: havendo chave repetida, vale o registro mais novo.
-- Espaço de excluídos não é reaproveitado (proposta do Claude, usuário ainda não opinou).
+- `Reindexa` vai do fim para o começo: havendo chave repetida, vale o registro mais novo,
+  e o outro é marcado excluído.
+- Espaço de excluídos volta só com `Compacta` (decisão do usuário: custo jogado para fora
+  do expediente, como na época). Trabalha no próprio arquivo e reindexa em seguida; queda
+  no meio deixa registros em dobro, nunca de menos, e o índice marcado.
+- Erro de programação falhar alto na execução basta; não precisa ser pego na compilação.
 
 ## Ordenação externa e agregação (2026-12-25)
 
@@ -176,7 +180,7 @@ Cada etapa termina com um teste que roda sozinho e grava o resultado em texto.
 2. Cache de páginas (pronto); arquivo de registros (pronto, em `TABELA.PAS`)
 3. B+Tree (pronta)
 4. External sort e agregação com red-black (prontos)
-5. Reconstrução dos índices (pronta: `Reindexa`; falta a opção de menu)
+5. Reconstrução dos índices (prontas: `Reindexa` e `Compacta`; falta a opção de menu)
 6. Cadastros e telas
 7. Vendas
 8. Relatórios
