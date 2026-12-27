@@ -4,7 +4,7 @@ Um sistema de vendas para MS-DOS, escrito em Turbo Pascal 5.5 com objetos, rodan
 emulado no navegador. Os dados são guardados e recuperados na raça: B+Tree em disco, cache de
 páginas, ordenação externa e agregação, tudo feito aqui.
 
-![Busca de clientes por nome](pagina/lojinha.png)
+![A página do 286, com a busca de clientes da lojinha rodando](pagina/pagina.png)
 
 É a continuação de um projeto em QBasic:
 [retrocomputing-qbasic](https://github.com/EdyKnopfler/retrocomputing-qbasic). As decisões de
@@ -24,8 +24,10 @@ projeto e o andamento estão em [DECISOES.md](DECISOES.md).
 
 ### 1. Abrir a página do 286
 
-A máquina tem 1 MB de memória, vídeo EGA, dois drives de 1,44 MB e um HD de 20 MB. Há duas versões
-da página, e qualquer uma abre com dois cliques, sem servidor:
+A máquina tem 1 MB de memória, vídeo EGA, dois drives de 1,44 MB e um HD de 20 MB. Embaixo da
+tela ficam os painéis para trocar os disquetes e guardar o HD.
+
+Há duas versões da página, e qualquer uma abre com dois cliques, sem servidor:
 
 | Versão | Arquivo | Antes de abrir |
 |---|---|---|
@@ -106,9 +108,12 @@ tocar nos cadastros nem na configuração.
 
 ### Guardar o HD
 
-O HD é salvo sozinho **naquele navegador**. Limpar os dados do navegador apaga essa cópia, e a página
-aberta de outro endereço ou de outra pasta pode não enxergá-la. Use **Baixar imagem** de vez em
-quando. Já o que for gravado num disquete só fica se você baixar a imagem dele.
+O HD é salvo sozinho, a cada segundo, no **IndexedDB** do navegador: fechar a aba ou desligar o
+computador não apaga nada, e ao reabrir a página ele volta como estava. Mas ele só existe naquele
+navegador. Limpar os dados do site apaga essa cópia, e a página aberta de outro endereço ou de outra
+pasta pode não enxergá-la. Use **Baixar imagem** de vez em quando.
+
+Já os disquetes não são salvos: o que for gravado neles só fica se você baixar a imagem.
 
 ## O que dá para fazer na máquina
 
