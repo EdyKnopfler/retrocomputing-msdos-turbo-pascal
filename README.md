@@ -108,10 +108,12 @@ tocar nos cadastros nem na configuração.
 
 ### Guardar o HD
 
-O HD é salvo sozinho, a cada segundo, no **IndexedDB** do navegador: fechar a aba ou desligar o
-computador não apaga nada, e ao reabrir a página ele volta como estava. Mas ele só existe naquele
-navegador. Limpar os dados do site apaga essa cópia, e a página aberta de outro endereço ou de outra
-pasta pode não enxergá-la. Use **Baixar imagem** de vez em quando.
+O HD é salvo sozinho no **IndexedDB** do navegador. A cada segundo a página confere se o DOS gravou
+algo e guarda só os pedaços que mudaram; com a máquina parada, não grava nada. Fechar a aba ou
+desligar o computador não apaga o HD, e ao reabrir a página ele volta como estava.
+
+Mas ele só existe naquele navegador. Limpar os dados do site apaga essa cópia, e a página aberta de
+outro endereço ou de outra pasta pode não enxergá-la. Use **Baixar imagem** de vez em quando.
 
 Já os disquetes não são salvos: o que for gravado neles só fica se você baixar a imagem.
 
