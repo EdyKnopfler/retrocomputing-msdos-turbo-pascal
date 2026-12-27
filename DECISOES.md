@@ -1,9 +1,37 @@
 # Lojinha em Turbo Pascal 5.5: decisões e ponto de retomada
 
-Registrado em 2026-12-25. Fase: implementação; prontos: unit de testes, red-black, cache de páginas, gravação forçada e B+Tree.
+Iniciado em 2026-12-25.
 
 Antecessor em QBasic: https://github.com/EdyKnopfler/retrocomputing-qbasic
 (docs com regras de negócio e histórico; protótipos em `testes/`).
+
+## Passos
+
+Cada etapa termina com testes que rodam sozinhos e gravam o resultado em texto.
+
+- [x] Framework
+  - [x] Unit de testes
+  - [x] Árvore red-black
+  - [x] Cache de páginas e gravação forçada em disco
+  - [x] B+Tree, com repetição opcional e leitura nos dois sentidos
+  - [x] External merge sort
+  - [x] Agregação (map-reduce)
+  - [x] Tabela: registros + índices, reindexação e compactação
+  - [x] Busca textual: collate configurável
+  - [x] Campos e formulário
+  - [x] Lista rolável e tela de busca
+  - [x] Arquivo de configuração
+- [x] Cadastros
+  - [x] Clientes
+  - [x] Produtos
+  - [x] Busca por nome
+  - [x] Menu, manutenção e instalador
+- [ ] Vendas
+- [ ] Relatórios
+- [ ] Portar para Free Pascal
+  - [ ] Windows
+  - [ ] Linux
+  - [ ] Mac (por conta de quem pegar o código!)
 
 ## Como retomar
 
@@ -232,18 +260,18 @@ principalmente mover registros e calcular posições.
 - `Real` guarda uns 11 dígitos: não serve para montar EAN de 13.
 - `TVenda(Buf^[i])` não compila (erro 61: tamanhos diferentes); usar `Move` ou parâmetro `var`.
 
-## Plano
+## Porte para Free Pascal (anotado em 2026-12-27, para depois dos relatórios)
 
-Cada etapa termina com um teste que roda sozinho e grava o resultado em texto.
+Levantamento só de leitura; nada compilado ainda. Ideia: fontes únicos, com `{$IFDEF FPC}` onde
+for preciso, e o modo `-Mtp`.
 
-1. Base: unit de testes (pronta), comparação de chaves (pronta), red-black (pronta), dinheiro
-2. Cache de páginas (pronto); arquivo de registros (pronto, em `TABELA.PAS`)
-3. B+Tree (pronta)
-4. External sort e agregação com red-black (prontos)
-5. Reconstrução dos índices (prontas: `Reindexa` e `Compacta`; falta a opção de menu)
-6. Cadastros e telas (prontos)
-7. Vendas
-8. Relatórios
+- `DISCO.PAS`: gravação forçada pelo DOS; trocar por `fsync` ou `FlushFileBuffers`.
+- `MemAvail`/`MaxAvail` não existem mais: `CACHE`, `RBTREE`, `BLOCOS`, `ORDENA`, `TABELA`.
+- `CACHE.PAS`: uma conta de ponteiro com `Seg`/`Ofs`. `FORMULAR.PAS`: cursor pela INT 10h.
+- `CONFIG.PAS`, `LOJINHA.PAS`: `\` e `C:\`.
+- `TESTES.PAS` e testes: relógio do BIOS e leitura da tela em `B800` (a parte mais trabalhosa).
+- Conferir tamanho de `Integer` e alinhamento dos registros. Prova: o `CLIENTE.DAT` do 286 abre
+  no Linux, e vice-versa. Acentos: terminal em UTF-8, dados em um byte por letra.
 
 ## Em aberto
 

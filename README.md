@@ -11,7 +11,8 @@ páginas, ordenação externa e agregação, tudo feito aqui.
 projeto e o andamento estão em [DECISOES.md](DECISOES.md).
 
 **Pronto:** cadastros de clientes e produtos, busca por nome, manutenção (compactar e reindexar).
-**Falta:** vendas e relatórios.
+**Falta:** vendas, relatórios e, depois, portar para Free Pascal. A lista completa está nos
+[passos](DECISOES.md#passos).
 
 ## O que você precisa
 
