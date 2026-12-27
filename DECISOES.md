@@ -79,6 +79,21 @@ principalmente mover registros e calcular posições.
 
 `GEN` e `INST` são exemplos: ordenação genérica com objetos e com record + `Ctx`.
 
+## Telas (2026-12-27)
+
+- `TECLADO.PAS`: teclas por um objeto (`TTeclado`); nos testes, uma subclasse digita um roteiro.
+- `CAMPOS.PAS`: `TCampo` edita um valor (setas esquerda/direita, Home, End, Ins, Del).
+  Subclasses: `TCampoDigitos` (com máscara) e `TCampoDinheiro` (centavos).
+- `FORMULAR.PAS`: `TFormulario` navega (cima/baixo, Tab, Enter), confirma com F10 e desiste
+  com Esc. O mesmo serve para incluir e editar. Não grava: o registro vai inteiro para a
+  tabela só depois do F10.
+- Nada disso conhece a lojinha. `exemplos/FORM.PAS` experimenta a digitação.
+- Próxima entrega: `TCadastro` abstrata (lista com busca + formulário + `TTabela`), com
+  `TCadClientes` e `TCadProdutos`; depois `LOJINHA.PAS` (menu, manutenção, `LOJINHA.CFG`).
+- Campos (do projeto anterior; proposta, usuário não se opôs): cliente com CPF, nome,
+  telefone, endereço (60), complemento (40), CEP, cidade, UF; produto com código de barras,
+  descrição (50) e preço. Estoque fica para as vendas.
+
 ## Tabela: registros + índice (`fontes/TABELA.PAS`, 2026-12-26)
 
 - `TTabela` é classe abstrata que integra o `.DAT` com o seu `.IDX`. Cada cadastro é uma
