@@ -18,6 +18,8 @@ página do 286 (PCjs) e devolve disquete ou captura. O Claude também compila e
 testa sozinho com `ferramentas/roda.js`.
 - Entrega ao usuário: um disquete só, sempre `testes.img`, com tudo; cada um substitui o
   anterior. Junto, dizer quais testes rodar: o novo e os das units que mudaram.
+- O usuário copia o disquete para `C:\BUILD` e compila lá. Os CSVs de vendas já estão lá (foram
+  uma vez, em disquete próprio): não mandar mais nos discos de fontes.
 
 ## Ambiente
 
