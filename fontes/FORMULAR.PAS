@@ -2,11 +2,13 @@ unit Formular;
 { Conjunto de campos na tela. Cada tecla vai primeiro para o campo ativo; o
   que ele nao quiser navega:
 
-    cima, baixo, Tab, Enter   troca de campo (do ultimo volta ao primeiro)
-    F10                       confirma, se todos os campos estiverem validos
-    Esc                       desiste; pergunta antes, se algo mudou
+    cima, baixo, Tab   troca de campo (do ultimo volta ao primeiro)
+    Enter              proximo campo; no ultimo, pergunta se confirma
+    F10                confirma direto, de qualquer campo
+    Esc                desiste; pergunta antes, se algo mudou
 
-  Nada e gravado aqui: quem chamou le os campos se Executa der True.
+  So confirma se todos os campos estiverem validos; senao, vai para o que tem
+  problema. Nada e gravado aqui: quem chamou le os campos se Executa der True.
 
     F.Inicia(@Teclas, 25);
     F.Inclui(@Nome);  F.Inclui(@Cpf);
@@ -49,6 +51,7 @@ type
     procedure Vai(N: Integer);
     function Mudou: Boolean;
     function Valido: Boolean;
+    function Pergunta(S: string): Boolean;    { S ou N; Esc = N }
     function Desiste: Boolean;
   end;
 
@@ -142,26 +145,32 @@ begin
   Valido := True;
 end;
 
-function TFormulario.Desiste: Boolean;
+{ Enter nao responde: quem vem segurando Enter nao confirma sem querer }
+function TFormulario.Pergunta(S: string): Boolean;
 var
   T: Word;
 begin
-  Desiste := True;
-  if not Mudou then Exit;
-  Mensagem('Desistir das alteracoes? (S/N)');
+  Mensagem(S + ' (S/N) ');
+  GotoXY(Length(S) + 9, LinhaMsg);
   repeat
     T := Teclas^.Le;
   until (T = Ord('S')) or (T = Ord('s')) or (T = Ord('N')) or (T = Ord('n'))
     or (T = TcEsc);
-  Desiste := (T = Ord('S')) or (T = Ord('s'));
+  Pergunta := (T = Ord('S')) or (T = Ord('s'));
   Mensagem('');
+end;
+
+function TFormulario.Desiste: Boolean;
+begin
+  Desiste := True;
+  if Mudou then Desiste := Pergunta('Desistir das alteracoes?');
 end;
 
 function TFormulario.Executa: Boolean;
 var
   i: Integer;
   T: Word;
-  Fim: Boolean;
+  Fim, Confirmou: Boolean;
 begin
   for i := 1 to Qtd do
   begin
@@ -172,6 +181,7 @@ begin
   Campo[1]^.Entra;
   Mensagem('');
   Fim := False;
+  Confirmou := True;
   repeat
     Campo[Atual]^.Desenha(True);
     FormaCursor(Sobrepoe);
@@ -181,23 +191,27 @@ begin
     if not Campo[Atual]^.Trata(T, Sobrepoe) then
       case T of
         TcCima, TcShiftTab: Vai(Atual - 1);
-        TcBaixo, TcTab, TcEnter: Vai(Atual + 1);
-        TcF10:
-          if Valido then
+        TcBaixo, TcTab: Vai(Atual + 1);
+        TcEnter:
+          if Atual < Qtd then Vai(Atual + 1)
+          else if Valido then
           begin
-            Executa := True;
-            Fim := True;
+            Campo[Atual]^.Desenha(False);
+            Fim := Pergunta('Confirma os dados?');
+            if not Fim then Vai(1);           { para rever desde o comeco }
           end;
+        TcF10: Fim := Valido;
         TcEsc:
           if Desiste then
           begin
-            Executa := False;
+            Confirmou := False;
             Fim := True;
           end;
       end;
   until Fim;
   Campo[Atual]^.Desenha(False);
   FormaCursor(False);
+  Executa := Confirmou;
 end;
 
 end.

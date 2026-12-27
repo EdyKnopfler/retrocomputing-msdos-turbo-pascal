@@ -84,9 +84,9 @@ principalmente mover registros e calcular posições.
 - `TECLADO.PAS`: teclas por um objeto (`TTeclado`); nos testes, uma subclasse digita um roteiro.
 - `CAMPOS.PAS`: `TCampo` edita um valor (setas esquerda/direita, Home, End, Ins, Del).
   Subclasses: `TCampoDigitos` (com máscara) e `TCampoDinheiro` (centavos).
-- `FORMULAR.PAS`: `TFormulario` navega (cima/baixo, Tab, Enter), confirma com F10 e desiste
-  com Esc. O mesmo serve para incluir e editar. Não grava: o registro vai inteiro para a
-  tabela só depois do F10.
+- `FORMULAR.PAS`: `TFormulario` navega (cima/baixo, Tab, Enter) e desiste com Esc. Enter no
+  último campo pergunta se confirma (pedido do usuário); F10 confirma direto, sem obrigar. O mesmo serve para incluir e editar. Não grava: o registro vai inteiro para a
+  tabela só depois de confirmado.
 - Nada disso conhece a lojinha. `exemplos/FORM.PAS` experimenta a digitação.
 - Próxima entrega: `TCadastro` abstrata (lista com busca + formulário + `TTabela`), com
   `TCadClientes` e `TCadProdutos`; depois `LOJINHA.PAS` (menu, manutenção, `LOJINHA.CFG`).

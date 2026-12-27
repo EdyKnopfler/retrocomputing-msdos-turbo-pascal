@@ -148,9 +148,25 @@ end;
 procedure DaAVolta;
 begin
   Monta;
-  Confere('do primeiro para o ultimo', Roda('{C}7{B}x{T}{T}{R}{R}y{N}{N}{N}z{G}'));
+  Confere('do primeiro para o ultimo', Roda('{C}7{B}x{T}{T}{R}{R}y{B}{B}{B}z{G}'));
   ConfereTxt('nome', 'xyz', Nome.Texto);
   ConfereInt('preco', 700, Preco.Centavos);
+end;
+
+procedure EnterAteOFim;
+begin
+  Monta;
+  Confere('confirma sem F10', Roda('Ana{N}12345678909{N}5{N}S'));
+  ConfereTxt('nome', 'Ana', Nome.Texto);
+  ConfereInt('preco', 500, Preco.Centavos);
+  Confere('Enter nao responde; N volta ao comeco',
+    Roda('{N}{N}{N}{N}{N}n Maria{N}{N}{N}s'));
+  ConfereTxt('nome', 'Ana Maria', Nome.Texto);
+  { com problema, em vez de perguntar vai para o campo }
+  Cpf.Texto := '123';
+  Confere('campo invalido', Roda('{N}{N}{N}45678909{N}{N}S'));
+  ConfereTxt('cpf', '12345678909', Cpf.Texto);
+  Confere('Esc na pergunta tambem volta', not Roda('{N}{N}{N}{S}{S}'));
 end;
 
 procedure SoOQuePode;
@@ -234,6 +250,7 @@ begin
   Caso('edita com as setas', EditaComSetas);
   Caso('cima e baixo', Navega);
   Caso('da a volta', DaAVolta);
+  Caso('Enter ate o fim', EnterAteOFim);
   Caso('so aceita o que pode', SoOQuePode);
   Caso('texto maior que o campo', TextoDesliza);
   Caso('validacao', Valida);

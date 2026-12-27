@@ -28,7 +28,7 @@ begin
   Nome.Obrigatorio := True;
   GotoXY(2, 23);
   TextColor(LightGray);
-  Write('Cima/Baixo campo   Esq/Dir texto   Ins sobrepoe   F10 grava   Esc desiste');
+  Write('Cima/Baixo campo  Esq/Dir texto  Ins sobrepoe  F10 confirma  Esc desiste');
 
   F.Inicia(@Teclas, 25);
   F.Inclui(@Cpf);
