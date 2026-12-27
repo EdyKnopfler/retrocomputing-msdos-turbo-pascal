@@ -64,6 +64,7 @@ const
 type
   PSecundario = ^TIndiceRepetido;
 
+  PTabela = ^TTabela;
   TTabela = object
     Erro: Integer;                  { da ultima operacao; 0 = nenhum }
     PrecisaReindexar: Boolean;      { ate la, so Reindexa funciona }

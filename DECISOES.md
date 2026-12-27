@@ -88,9 +88,17 @@ principalmente mover registros e calcular posições.
   último campo pergunta se confirma (pedido do usuário); F10 confirma direto, sem obrigar. O mesmo serve para incluir e editar. Não grava: o registro vai inteiro para a
   tabela só depois de confirmado.
 - Nada disso conhece a lojinha. `exemplos/FORM.PAS` experimenta a digitação.
-- Próxima entrega: `TCadastro` abstrata (lista com busca + formulário + `TTabela`), com
-  `TCadClientes` e `TCadProdutos`; depois `LOJINHA.PAS` (menu, manutenção, `LOJINHA.CFG`).
-- Campos (do projeto anterior; proposta, usuário não se opôs): cliente com CPF, nome,
+- `CADASTRO.PAS`: `TCadastro` abstrata, com o fluxo do projeto em QBasic: digita a chave;
+  achou, mostra e oferece editar, remover ou voltar; não achou, oferece inserir. Depois
+  volta para a chave. A chave não é editável e é completada com zeros à esquerda.
+- `CLIENTES.PAS` e `PRODUTOS.PAS`: a tabela e a tela de cada um. CPF com verificador errado é
+  recusado; código de barras errado avisa e pode ser aceito (código interno da loja).
+- `LOJINHA.PAS`: menu e manutenção (compacta e reindexa tudo). `LOJINHA.CFG`: `Pagina`,
+  `CacheClientes`, `CacheProdutos`. `instala/INSTALA.BAT` compila e copia para `C:\LOJINHA`.
+- Busca por nome (decisão do usuário): nada de lista completa para navegar. Será uma opção do
+  menu, "Buscar cliente/produto": primeiro o texto, depois só a lista dos que combinam, e
+  escolhe um. O usuário vai pensar na tela. Os índices por nome já existem.
+- Campos (do projeto anterior): cliente com CPF, nome,
   telefone, endereço (60), complemento (40), CEP, cidade, UF; produto com código de barras,
   descrição (50) e preço. Estoque fica para as vendas.
 
@@ -218,7 +226,7 @@ Cada etapa termina com um teste que roda sozinho e grava o resultado em texto.
 3. B+Tree (pronta)
 4. External sort e agregação com red-black (prontos)
 5. Reconstrução dos índices (prontas: `Reindexa` e `Compacta`; falta a opção de menu)
-6. Cadastros e telas
+6. Cadastros e telas (pela chave: prontos; falta a busca por nome)
 7. Vendas
 8. Relatórios
 

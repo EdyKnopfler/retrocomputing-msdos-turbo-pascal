@@ -40,18 +40,24 @@ type
     { ALinhaMsg: linha da tela para mensagens }
     constructor Inicia(ATeclas: PTeclado; ALinhaMsg: Byte);
     procedure Inclui(C: PCampo);
+    procedure Mostra;               { desenha, sem editar }
+    procedure Limpa;                { esvazia os campos }
     function Executa: Boolean;
 
     { Validacao que envolve mais de um campo, ou consulta. Chamada depois que
       cada campo passou; devolve o campo com problema, ou 0 }
     function Confere(var Msg: string): Integer; virtual;
 
-    { interno }
+    { Na linha de mensagens }
     procedure Mensagem(S: string);
+    function Pergunta(S: string): Boolean;    { S ou N; Esc = N }
+    { Espera uma das letras (maiusculas), ou Esc, que devolve #27 }
+    function Opcao(S, Letras: string): Char;
+
+    { interno }
     procedure Vai(N: Integer);
     function Mudou: Boolean;
     function Valido: Boolean;
-    function Pergunta(S: string): Boolean;    { S ou N; Esc = N }
     function Desiste: Boolean;
   end;
 
@@ -147,17 +153,37 @@ end;
 
 { Enter nao responde: quem vem segurando Enter nao confirma sem querer }
 function TFormulario.Pergunta(S: string): Boolean;
+begin
+  Pergunta := Opcao(S + ' (S/N)', 'SN') = 'S';
+end;
+
+function TFormulario.Opcao(S, Letras: string): Char;
 var
   T: Word;
+  C: Char;
 begin
-  Mensagem(S + ' (S/N) ');
-  GotoXY(Length(S) + 9, LinhaMsg);
+  Mensagem(S);
+  GotoXY(Length(S) + 3, LinhaMsg);
   repeat
     T := Teclas^.Le;
-  until (T = Ord('S')) or (T = Ord('s')) or (T = Ord('N')) or (T = Ord('n'))
-    or (T = TcEsc);
-  Pergunta := (T = Ord('S')) or (T = Ord('s'));
+    if T < 256 then C := UpCase(Chr(T)) else C := #0;
+  until (C = #27) or (Pos(C, Letras) > 0);
+  Opcao := C;
   Mensagem('');
+end;
+
+procedure TFormulario.Mostra;
+var
+  i: Integer;
+begin
+  for i := 1 to Qtd do Campo[i]^.Desenha(False);
+end;
+
+procedure TFormulario.Limpa;
+var
+  i: Integer;
+begin
+  for i := 1 to Qtd do Campo[i]^.Texto := '';
 end;
 
 function TFormulario.Desiste: Boolean;
@@ -172,11 +198,8 @@ var
   T: Word;
   Fim, Confirmou: Boolean;
 begin
-  for i := 1 to Qtd do
-  begin
-    Original[i] := Campo[i]^.Texto;
-    Campo[i]^.Desenha(False);
-  end;
+  for i := 1 to Qtd do Original[i] := Campo[i]^.Texto;
+  Mostra;
   Atual := 1;
   Campo[1]^.Entra;
   Mensagem('');

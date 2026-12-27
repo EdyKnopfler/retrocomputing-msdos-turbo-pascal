@@ -42,6 +42,10 @@ type
     function Problema: string; virtual;             { '' = esta valido }
   end;
 
+  TCampoMaiusculas = object(TCampo)
+    function Converte(C: Char): Char; virtual;
+  end;
+
   { So numeros. Mascara como '999.999.999-99', ou '' }
   TCampoDigitos = object(TCampo)
     Mascara: string[30];
@@ -200,6 +204,11 @@ begin
   Write(S);
   TextColor(LightGray);
   TextBackground(Black);
+end;
+
+function TCampoMaiusculas.Converte(C: Char): Char;
+begin
+  Converte := UpCase(C);
 end;
 
 { ---------------- digitos ---------------- }

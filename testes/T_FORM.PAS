@@ -1,21 +1,10 @@
 program T_Form;
 { Testes dos campos e do formulario. As teclas vem de um roteiro, e o que
-  aparece e lido da memoria de video. }
+  aparece e lido da memoria de video (ROTEIRO.PAS). }
 
-uses Crt, Testes, Teclado, Campos, Formular;
+uses Crt, Testes, Teclado, Roteiro, Campos, Formular;
 
 type
-  { Digita o roteiro. Entre chaves, tecla especial: E D C B = setas, H = Home,
-    F = End, I = Ins, X = Del, A = Backspace, T = Tab, R = Shift-Tab,
-    N = Enter, S = Esc, G = F10 }
-  TRoteiro = object(TTeclado)
-    Texto: string;
-    Pos: Integer;
-    Acabou: Boolean;                { faltou tecla: o formulario nao saiu }
-    procedure Digita(S: string);
-    function Le: Word; virtual;
-  end;
-
   TForm = object(TFormulario)
     function Confere(var Msg: string): Integer; virtual;
   end;
@@ -27,48 +16,6 @@ var
   Cpf: TCampoDigitos;
   Preco: TCampoDinheiro;
 
-procedure TRoteiro.Digita(S: string);
-begin
-  Texto := S;
-  Pos := 0;
-  Acabou := False;
-end;
-
-function TRoteiro.Le: Word;
-begin
-  if Pos >= Length(Texto) then
-  begin
-    { sai de qualquer jeito: Esc, S, Esc, S... }
-    Acabou := True;
-    Inc(Pos);
-    if Odd(Pos - Length(Texto)) then Le := TcEsc else Le := Ord('S');
-    Exit;
-  end;
-  Inc(Pos);
-  if Texto[Pos] <> '{' then
-  begin
-    Le := Ord(Texto[Pos]);
-    Exit;
-  end;
-  case Texto[Pos + 1] of
-    'E': Le := TcEsq;
-    'D': Le := TcDir;
-    'C': Le := TcCima;
-    'B': Le := TcBaixo;
-    'H': Le := TcHome;
-    'F': Le := TcEnd;
-    'I': Le := TcIns;
-    'X': Le := TcDel;
-    'A': Le := TcBack;
-    'T': Le := TcTab;
-    'R': Le := TcShiftTab;
-    'N': Le := TcEnter;
-    'S': Le := TcEsc;
-    'G': Le := TcF10;
-  end;
-  Inc(Pos, 2);
-end;
-
 function TForm.Confere(var Msg: string): Integer;
 begin
   Confere := 0;
@@ -77,17 +24,6 @@ begin
     Msg := 'nome proibido';
     Confere := 1;
   end;
-end;
-
-function NaTela(X, Y, N: Byte): string;
-var
-  S: string;
-  i: Integer;
-begin
-  S := '';
-  for i := 0 to N - 1 do
-    S := S + Chr(Mem[$B800:((Y - 1) * 80 + X - 1 + i) * 2]);
-  NaTela := S;
 end;
 
 procedure Monta;
