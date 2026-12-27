@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PC AT 286 no navegador (PCjs)</title>
+<link rel="stylesheet" href="assets/pcjs.css">
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 16px; background: #1d1f21; color: #e4e2dc; font: 15px/1.45 system-ui, sans-serif; }
+  main { max-width: 1000px; margin: 0 auto; }
+  h1 { font-size: 1.25rem; margin: 0 0 12px; }
+  #tela { background: #000; border-radius: 6px; min-height: 200px; overflow: hidden; }
+  #pc286 { padding: 16px; }
+  #controles { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 12px; margin: 12px 0; }
+  .unidade { border: 1px solid #44474a; border-radius: 6px; padding: 12px; background: #282b2e; min-width: 0; }
+  .unidade p.salvo { margin: 6px 0 0; font-size: .85rem; }
+  .unidade p.salvo.erro { color: #ff9d8a; }
+  .unidade.alvo { border-color: #e8b04b; }
+  .unidade h2 { font-size: 1rem; margin: 0; }
+  .unidade p { margin: 4px 0 10px; color: #b5b3ac; overflow-wrap: anywhere; }
+  button { font: inherit; color: inherit; background: #3a3e42; border: 1px solid #5a5e62; border-radius: 4px; padding: 6px 12px; margin: 0 4px 4px 0; cursor: pointer; }
+  button:hover:not(:disabled) { background: #4a4f54; }
+  button:focus-visible { outline: 2px solid #e8b04b; outline-offset: 2px; }
+  button:disabled { opacity: .45; cursor: default; }
+  #status { min-height: 1.5em; margin: 8px 0; }
+  #status.erro { color: #ff9d8a; }
+  #pc286.machine { margin: 0; padding: 0; }
+  footer { color: #b5b3ac; font-size: .85rem; }
+  footer a { color: inherit; }
+</style>
+</head>
+<body>
+<main>
+  <h1>PC AT 286 · 8 MHz · 1 MB de RAM · HD de 20 MB</h1>
+
+  <div id="tela"><div id="pc286">Carregando…</div></div>
+  <div id="status" role="status"></div>
+
+  <div id="controles">
+    <section class="unidade" data-drive="0">
+      <h2>Drive A:</h2><p class="nome">Vazio</p>
+      <button class="inserir" disabled>Inserir disquete…</button>
+      <button class="ejetar" disabled>Ejetar</button>
+      <button class="baixar" disabled>Baixar</button>
+      <input type="file" hidden>
+    </section>
+    <section class="unidade" data-drive="1">
+      <h2>Drive B:</h2><p class="nome">Vazio</p>
+      <button class="inserir" disabled>Inserir disquete…</button>
+      <button class="ejetar" disabled>Ejetar</button>
+      <button class="baixar" disabled>Baixar</button>
+      <input type="file" hidden>
+    </section>
+    <section class="unidade" data-drive="hd">
+      <h2>HD (C:)</h2><p class="nome">Novo, sem partição nem formatação</p>
+      <button class="inserir" disabled>Enviar imagem…</button>
+      <button class="baixar" disabled>Baixar imagem</button>
+      <button class="novo" disabled>HD novo</button>
+      <p class="salvo"></p>
+      <input type="file" hidden>
+    </section>
+  </div>
+  <button id="reiniciar" disabled>Reiniciar a máquina</button>
+
+  <footer>
+    <p>Disquetes: imagens brutas (.img, .ima, .dsk) de 160 KB a 1,44 MB; também dá para arrastar o arquivo até o drive.
+    Clique na tela para digitar. O HD é salvo sozinho neste navegador; alterações em disquetes, só se você baixar a imagem.</p>
+    <p>Emulador: <a href="https://www.pcjs.org/">PCjs</a>, de Jeff Parsons (licença MIT).</p>
+  </footer>
+</main>
+
+<script src="assets/roms.js"></script>
+<script>
+"use strict";
+
+/* Todos os arquivos ficam em assets/, montada por monta.py, e são carregados com <script> e <link>, não com fetch, para a
+   página funcionar aberta direto do disco. BIOS e ROM_EGA são as chaves usadas em assets/roms.js.
+   assets/pcx86.js é o pcx86-uncompiled.js 2.32 do PCjs com DEBUG e DEBUGGER desligados; a versão não
+   compilada mantém os nomes internos (aDrives, loadDrive…) que esta página usa. */
+const EMULADOR = "assets/pcx86.js";
+const BIOS     = "/machines/pcx86/ibm/5170/rom/bios/1985-11-15/ATBIOS-REV3.json5";
+const ROM_EGA  = "/machines/pcx86/ibm/video/ega/1984-09-13/IBM-EGA.json5";
+
+/* 1 MB = 640 KB de memória convencional + 384 KB de memória estendida.
+   HD tipo 2 do AT: 615 cilindros x 4 cabeças x 17 setores. Sem "path", ele nasce zerado.
+   O PCjs normalmente gera esta estrutura com XSLT, que os navegadores estão removendo; aqui ela é
+   montada direto (ver montarMaquina). */
+const HD = { cilindros: 615, cabecas: 4, setores: 17, bytes: 615 * 4 * 17 * 512 };
+const MAQUINA = {
+  computer: { id: "at286", name: "IBM PC AT", autoPower: true, busWidth: 24, resume: "0", state: "" },
+  ram:      [{ id: "ramLow", addr: 0x000000, size: 0xa0000, test: false },
+             { id: "ramExt", addr: 0x100000, size: 0x60000, test: true }],
+  rom:      [{ id: "romBIOS", addr: 0xf0000, size: 0x10000, alias: 0xff0000, file: BIOS, notify: "" },
+             { id: "romEGA", addr: 0xc0000, size: 0x4000, alias: null, file: ROM_EGA, notify: "videoEGA" }],
+  video:    { id: "videoEGA", model: "ega", mode: null, screenWidth: 1280, screenHeight: 700, screenColor: "black",
+              memory: 0x20000, switches: "", scale: false, charCols: 80, charRows: 25, fontROM: "", fontColor: "",
+              touchScreen: "", autoLock: false, aspectRatio: 0, smoothing: null, interruptRate: 0, refreshRate: 60,
+              flicker: 0.5, irq: null },
+  fdc:      { id: "fdcNEC", autoMount: "{}", diskettes: "", drives: "", server: "", sortBy: "" },
+  hdc:      { id: "hdcAT", type: "AT", drives: '[{name:"HD 20MB",type:2}]', discs: "" },
+  cpu:      { id: "cpu286", model: "80286", stepping: "", fpu: 0, cycles: 8000000, multiplier: 1, autoStart: true,
+              addrReset: 0, csStart: -1, csInterval: -1, csStop: -1 },
+  keyboard: { id: "keyboard", model: "us84" },
+  chipset:  { id: "chipset", model: "5170", scaleTimers: false, sw1: "", sw2: "", sound: true,
+              floppies: [1440, 1440], monitor: "", dateRTC: "" },
+};
+
+const TAMANHOS_DISQUETE = [163840, 184320, 327680, 368640, 737280, 1228800, 1474560];
+
+const $ = (s, raiz = document) => raiz.querySelector(s);
+let cmp, fdc, hdc;              // componentes do PCjs
+let contador = 0;
+
+function status(texto, erro = false) {
+  $("#status").textContent = texto;
+  $("#status").className = erro ? "erro" : "";
+}
+
+/* ---------- Rodar com a aba escondida ----------
+   Com a aba escondida, o navegador limita o setTimeout da página a uma chamada por segundo (ou por
+   minuto), e o PCjs precisa de 60 por segundo. Os temporizadores de um Worker não têm esse limite;
+   então, enquanto ela está escondida, é ele quem conta o tempo. */
+(function () {
+  let relogio;
+  try {
+    const url = URL.createObjectURL(new Blob(
+      ["onmessage = e => setTimeout(() => postMessage(e.data.id), e.data.ms);"], { type: "text/javascript" }));
+    relogio = new Worker(url);
+  } catch (e) {
+    console.warn("Sem Worker: a máquina fica lenta com a aba escondida.", e);
+    return;
+  }
+  const comum = window.setTimeout.bind(window), cancelar = window.clearTimeout.bind(window);
+  const espera = new Map();
+  let ultimo = 1e9;             // longe dos ids do navegador; o PCjs reserva os negativos
+  let vale = false;             // só depois que o Worker responder
+  relogio.onmessage = e => {
+    if (e.data === 0) { vale = true; return; }
+    const f = espera.get(e.data);
+    espera.delete(e.data);
+    if (f) f();
+  };
+  relogio.onerror = () => {     // devolve ao navegador o que estava esperando
+    vale = false;
+    for (const f of espera.values()) comum(f);
+    espera.clear();
+  };
+  relogio.postMessage({ id: 0, ms: 0 });
+  window.setTimeout = (f, ms = 0, ...args) => {
+    if (!vale || !document.hidden || typeof f !== "function") return comum(f, ms, ...args);
+    espera.set(++ultimo, () => f(...args));
+    relogio.postMessage({ id: ultimo, ms });
+    return ultimo;
+  };
+  window.clearTimeout = id => { if (!espera.delete(id)) cancelar(id); };
+})();
+
+/* ---------- Imagens de disco ---------- */
+
+/* Copia o conteúdo de um disco do PCjs para um Uint8Array. Setores guardam palavras de 32 bits;
+   o que nunca foi escrito vale "pattern". */
+function lerDisco(disco) {
+  const S = disco.constructor.SECTOR;
+  const setores = disco.diskData.flat(2).filter(Boolean);
+  const bytes = new Uint8Array(setores.reduce((n, s) => n + s[S.LENGTH], 0));
+  const vista = new DataView(bytes.buffer);
+  let pos = 0;
+  for (const s of setores) {
+    const dados = s[S.DATA], padrao = s[S.PATTERN] | 0;
+    for (let i = 0; i < s[S.LENGTH] >> 2; i++, pos += 4) {
+      vista.setInt32(pos, i < dados.length ? dados[i] : padrao, true);
+    }
+  }
+  return bytes;
+}
+
+function baixar(bytes, nome) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([bytes], { type: "application/octet-stream" }));
+  a.download = nome;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+
+/* ---------- Disquetes ---------- */
+
+function mostrarDisquete(n) {
+  const painel = $(`[data-drive="${n}"]`), disco = fdc.aDrives[n].disk;
+  $(".nome", painel).textContent = disco ? fdc.aDrives[n].sDiskName : "Vazio";
+  $(".ejetar", painel).disabled = $(".baixar", painel).disabled = !disco;
+}
+
+function inserirDisquete(n, arquivo) {
+  const letra = "AB"[n];
+  if (!TAMANHOS_DISQUETE.includes(arquivo.size)) {
+    status(`"${arquivo.name}" tem ${arquivo.size.toLocaleString("pt-BR")} bytes, que não é um tamanho de disquete ` +
+           `(360 KB, 720 KB, 1,2 MB, 1,44 MB…). Use uma imagem bruta, sem compactação.`, true);
+    return;
+  }
+  /* Caminho único: assim o PCjs não reaproveita alterações de uma imagem anterior de mesmo nome. */
+  fdc.loadDrive(n, arquivo.name, `local:${++contador}/${arquivo.name}`, false, arquivo, disco => {
+    mostrarDisquete(n);
+    if (disco) status(`"${arquivo.name}" está no drive ${letra}:`);
+    else status(`Não foi possível ler "${arquivo.name}".`, true);
+    cmp.updateFocus();
+  });
+}
+
+function ejetarDisquete(n) {
+  fdc.unloadDrive(n);
+  mostrarDisquete(n);
+  status(`Drive ${"AB"[n]}: vazio.`);
+  cmp.updateFocus();
+}
+
+/* ---------- HD ---------- */
+
+function baixarHD() {
+  baixar(lerDisco(hdc.aDrives[0].disk), "hd20mb.img");
+  if (!banco) {                 // sem salvamento automático, a imagem baixada é a única cópia
+    varrerHD();
+    pendentes.clear();
+  }
+  status("Imagem do HD baixada.");
+  cmp.updateFocus();
+}
+
+/* Põe outra imagem no lugar do HD e reinicia. Devolve false se a imagem não servir. */
+function trocarHD(buffer, nome) {
+  const drive = hdc.aDrives[0];
+  const disco = new drive.disk.constructor(hdc, drive, "preload");
+  disco.buildDisk(buffer);
+  if (disco.nCylinders !== HD.cilindros || disco.nHeads !== HD.cabecas || disco.nSectors !== HD.setores) return false;
+  drive.disk = disco;
+  drive.sector = null;
+  $('[data-drive="hd"] .nome').textContent = nome;
+  cmp.onReset();                // o DOS guarda a FAT em memória; trocar o HD sem reiniciar o corromperia
+  return true;
+}
+
+function substituirHD(buffer, nome, mensagem) {
+  const temDados = hdc.aDrives[0].disk.diskData.flat(2).some(s => s[hdc.aDrives[0].disk.constructor.SECTOR.DATA].some(Boolean));
+  if (temDados && !confirm("Isto apaga o HD atual, inclusive a cópia salva no navegador. Se quiser guardá-lo, " +
+                           "cancele e use \"Baixar imagem\" antes. Continuar?")) return;
+  if (!trocarHD(buffer, nome)) {
+    status(`"${nome}" descreve um HD com outra geometria e não serve nesta máquina.`, true);
+    return;
+  }
+  for (let c = 0; c < HD.cilindros; c++) pendentes.add(c);
+  salvarHD();
+  status(mensagem);
+}
+
+async function enviarHD(arquivo) {
+  if (arquivo.size !== HD.bytes) {
+    status(`A imagem do HD precisa ter exatamente ${HD.bytes.toLocaleString("pt-BR")} bytes ` +
+           `(615 cilindros, 4 cabeças, 17 setores); "${arquivo.name}" tem ${arquivo.size.toLocaleString("pt-BR")}.`, true);
+    return;
+  }
+  substituirHD(await arquivo.arrayBuffer(), arquivo.name, `HD trocado por "${arquivo.name}". Máquina reiniciada.`);
+}
+
+function novoHD() {
+  substituirHD(new ArrayBuffer(HD.bytes), "Novo, sem partição nem formatação", "HD novo instalado. Máquina reiniciada.");
+}
+
+/* ---------- Salvamento automático do HD ----------
+   O HD fica no IndexedDB, um registro por cilindro (34 KB). O PCjs marca cada setor em que escreve
+   (cModify), então a cada segundo basta gravar os cilindros alterados, e o IndexedDB grava fora da
+   thread principal. Cada rodada é uma transação: ou entra inteira, ou não entra. */
+let banco = null;               // continua null se não der para salvar neste navegador
+let gravando = false;
+const pendentes = new Set();    // cilindros alterados e ainda não gravados
+const BYTES_CILINDRO = HD.bytes / HD.cilindros;
+
+function avisoSalvo(texto, erro = false) {
+  $(".salvo").textContent = texto;
+  $(".salvo").classList.toggle("erro", erro);
+}
+
+const esperar = pedido => new Promise((ok, falha) => {
+  pedido.onsuccess = () => ok(pedido.result);
+  pedido.onerror = () => falha(pedido.error);
+});
+
+/* Passa as marcas de alteração do PCjs para "pendentes". */
+function varrerHD() {
+  hdc.aDrives[0].disk.diskData.forEach((cabecas, c) => {
+    for (const setores of cabecas) {
+      for (const s of setores) {
+        if (s.cModify) { s.iModify = s.cModify = 0; pendentes.add(c); }
+      }
+    }
+  });
+}
+
+function naoGravado() {
+  varrerHD();
+  return gravando || pendentes.size > 0;
+}
+
+async function salvarHD() {
+  if (!banco || gravando) return;
+  varrerHD();
+  if (!pendentes.size) return;
+  const lote = [...pendentes];
+  pendentes.clear();
+  gravando = true;
+  try {
+    const disco = hdc.aDrives[0].disk;
+    const t = banco.transaction("cilindros", "readwrite", { durability: "strict" });
+    const fim = new Promise((ok, falha) => { t.oncomplete = ok; t.onabort = () => falha(t.error); });
+    for (const c of lote) {
+      t.objectStore("cilindros").put(lerDisco({ constructor: disco.constructor, diskData: [disco.diskData[c]] }), c);
+    }
+    await fim;
+    avisoSalvo(`Salvo neste navegador às ${new Date().toLocaleTimeString("pt-BR")}`);
+  } catch (e) {
+    console.error(e);
+    lote.forEach(c => pendentes.add(c));      // tenta de novo na próxima rodada
+    avisoSalvo(`Não foi possível salvar o HD (${e?.name ?? "erro"}). Baixe a imagem.`, true);
+  } finally {
+    gravando = false;
+  }
+}
+
+/* Só uma aba pode gravar: duas alternando no mesmo HD o corromperiam. */
+async function reservarHD() {
+  const tentar = () => new Promise((ok, falha) => {
+    navigator.locks.request("pc286-hd", { ifAvailable: true }, trava => {
+      ok(!!trava);
+      return trava && new Promise(() => {});  // segura a trava até a aba fechar
+    }).catch(falha);
+  });
+  try {
+    for (let i = 0; i < 5; i++) {             // ao recarregar, a trava da página anterior pode demorar a sair
+      if (await tentar()) return true;
+      await new Promise(ok => setTimeout(ok, 200));
+    }
+    return false;
+  } catch {
+    return true;                              // navegador sem suporte a travas
+  }
+}
+
+async function restaurarHD() {
+  try {
+    const pedido = indexedDB.open("pc286", 1);
+    pedido.onupgradeneeded = () => pedido.result.createObjectStore("cilindros");
+    const db = await esperar(pedido);
+    const loja = db.transaction("cilindros").objectStore("cilindros");
+    const [chaves, valores] = await Promise.all([esperar(loja.getAllKeys()), esperar(loja.getAll())]);
+    if (chaves.length) {
+      const bytes = new Uint8Array(HD.bytes);
+      chaves.forEach((c, i) => bytes.set(valores[i], c * BYTES_CILINDRO));
+      if (!trocarHD(bytes.buffer, "Restaurado deste navegador")) throw new Error("cópia salva inválida");
+    }
+    if (await reservarHD()) {
+      banco = db;
+      navigator.storage?.persist?.().catch(() => {});   // pede ao navegador para não descartar os dados
+      avisoSalvo("Salvamento automático ligado");
+      const ciclo = () => { salvarHD(); setTimeout(ciclo, 1000); };   // setTimeout: vale também com a aba escondida
+      ciclo();
+      document.addEventListener("visibilitychange", salvarHD);
+    } else {
+      avisoSalvo("A máquina já está aberta em outra aba; esta não salva o HD.", true);
+    }
+    return chaves.length > 0;
+  } catch (e) {
+    console.error(e);
+    avisoSalvo("Sem salvamento automático neste navegador. Baixe a imagem antes de fechar.", true);
+    return false;
+  }
+}
+
+/* ---------- Ligação da interface ---------- */
+
+function ligarInterface() {
+  for (const painel of document.querySelectorAll(".unidade")) {
+    const id = painel.dataset.drive, ehHD = id === "hd", n = Number(id);
+    const receber = arquivo => {
+      if (arquivo) (ehHD ? enviarHD(arquivo) : inserirDisquete(n, arquivo));
+    };
+    const entrada = $("input", painel);
+    $(".inserir", painel).disabled = false;
+    $(".inserir", painel).onclick = () => entrada.click();
+    entrada.onchange = () => { receber(entrada.files[0]); entrada.value = ""; };
+
+    painel.ondragover = e => { e.preventDefault(); painel.classList.add("alvo"); };
+    painel.ondragleave = () => painel.classList.remove("alvo");
+    painel.ondrop = e => { e.preventDefault(); painel.classList.remove("alvo"); receber(e.dataTransfer.files[0]); };
+
+    if (ehHD) {
+      $(".baixar", painel).disabled = false;
+      $(".baixar", painel).onclick = baixarHD;
+      $(".novo", painel).disabled = false;
+      $(".novo", painel).onclick = novoHD;
+    } else {
+      $(".ejetar", painel).onclick = () => ejetarDisquete(n);
+      $(".baixar", painel).onclick = () => {
+        const drive = fdc.aDrives[n];
+        baixar(lerDisco(drive.disk), drive.sDiskName);
+        cmp.updateFocus();
+      };
+    }
+  }
+  $("#reiniciar").disabled = false;
+  $("#reiniciar").onclick = () => cmp.onReset();
+
+  /* Soltar um arquivo fora dos painéis não deve tirar a página do ar. */
+  addEventListener("dragover", e => e.preventDefault());
+  addEventListener("drop", e => e.preventDefault());
+}
+
+/* ---------- Partida ---------- */
+
+/* Cria um elemento por componente, com a configuração em data-value, que é o que o PCjs procura na página. */
+function montarMaquina() {
+  const raiz = document.createElement("div");
+  raiz.id = "pc286.machine";
+  raiz.className = "pcx86-machine pcx86-component";
+  for (const [tipo, configs] of Object.entries(MAQUINA)) {
+    for (const config of [configs].flat()) {
+      const el = document.createElement("div");
+      el.id = `pc286.${config.id}`;
+      el.className = `pcx86-${tipo} pcx86-component`;
+      const obj = document.createElement("div");
+      obj.className = `pcx86-${tipo}-object`;
+      obj.dataset.value = JSON.stringify({ name: "", ...config, id: el.id });
+      if (tipo === "video") {
+        obj.classList.add("pcjs-screen");
+        const tela = document.createElement("canvas");
+        tela.className = "pcjs-canvas";
+        tela.width = config.screenWidth;
+        tela.height = config.screenHeight;
+        tela.style.cssText = "height: auto; background: black";
+        obj.append(tela);
+      }
+      el.append(obj);
+      raiz.append(el);
+    }
+  }
+  const maquina = $("#pc286");
+  maquina.className = "machine pcx86";
+  maquina.replaceChildren(raiz);
+}
+
+/* Avisa antes de perder o HD. Precisa ser registrado antes do PCjs, que desliga a máquina neste
+   evento: sem o stop, cancelar a saída deixaria a página aberta com a máquina desligada. */
+addEventListener("beforeunload", e => {
+  e.stopImmediatePropagation();
+  if (hdc && naoGravado()) {
+    e.preventDefault();
+    salvarHD();                 // costuma terminar enquanto a pergunta está na tela
+  }
+});
+
+async function iniciar() {
+  montarMaquina();
+  if (document.readyState !== "complete") await new Promise(ok => addEventListener("load", ok));
+  await new Promise(ok => setTimeout(ok));
+  await new Promise((ok, falha) => {
+    const s = document.createElement("script");
+    s.src = EMULADOR;
+    s.onload = ok;
+    s.onerror = () => falha(new Error(`não encontrei ${EMULADOR}`));
+    document.head.append(s);
+  });
+
+  /* O PCjs inicia nos eventos load e pageshow, que a esta altura já passaram; disparamos os dele. */
+  embedPCx86("pc286");
+  sendEvent("init");
+  sendEvent("show");
+
+  const achar = tipo => window.PCjs.components.find(c => c.type === tipo);
+  const limite = Date.now() + 30000;
+  while (!(cmp = achar("Computer"))?.flags.powered) {
+    if (Date.now() > limite) throw new Error("a máquina não ligou");
+    await new Promise(r => setTimeout(r, 100));
+  }
+  fdc = achar("FDC");
+  hdc = achar("HDC");
+  const restaurado = await restaurarHD();
+  ligarInterface();
+  status(restaurado ? "HD restaurado." : "Insira o disco do DOS no drive A: e reinicie a máquina.");
+}
+
+iniciar().catch(e => {
+  console.error(e);
+  status(`Não foi possível iniciar o emulador: ${e.message}. Confira se a pasta assets está ao lado do index.html (extraia o zip inteiro).`, true);
+});
+</script>
+</body>
+</html>

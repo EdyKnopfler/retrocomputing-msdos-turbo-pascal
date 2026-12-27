@@ -1,0 +1,192 @@
+# Lojinha em Turbo Pascal 5.5
+
+Um sistema de vendas para MS-DOS, escrito em Turbo Pascal 5.5 com objetos, rodando num PC AT 286
+emulado no navegador. Os dados são guardados e recuperados na raça: B+Tree em disco, cache de
+páginas, ordenação externa e agregação, tudo feito aqui.
+
+![Busca de clientes por nome](pagina/lojinha.png)
+
+É a continuação de um projeto em QBasic:
+[retrocomputing-qbasic](https://github.com/EdyKnopfler/retrocomputing-qbasic). As decisões de
+projeto e o andamento estão em [DECISOES.md](DECISOES.md).
+
+**Pronto:** cadastros de clientes e produtos, busca por nome, manutenção (compactar e reindexar).
+**Falta:** vendas e relatórios.
+
+## O que você precisa
+
+- Um navegador atual. A página é testada no Chromium.
+- Os seus disquetes, em imagens brutas (`.img`), do **DOS 3.30** e do **Turbo Pascal 5.5**. Eles não
+  estão neste repositório: são programas de terceiros.
+- Para gerar disquetes com os fontes: `bash` e [mtools](https://www.gnu.org/software/mtools/).
+
+## Preparar a máquina
+
+### 1. Abrir a página do 286
+
+A máquina tem 1 MB de memória, vídeo EGA, dois drives de 1,44 MB e um HD de 20 MB. Há duas versões
+da página, e qualquer uma abre com dois cliques, sem servidor:
+
+| Versão | Arquivo | Antes de abrir |
+|---|---|---|
+| Online | `pagina/index.html` | Nada; baixa o emulador e as ROMs a cada abertura |
+| Offline | `pagina/offline/index.html` | Rode uma vez o comando abaixo, com internet (Python 3) |
+
+```bash
+python3 pagina/offline/monta.py
+```
+
+### 2. Instalar o DOS no HD
+
+Só na primeira vez: o HD nasce vazio. Se você já tem uma imagem dele (exatamente 21.411.840 bytes),
+use **Enviar imagem…** no painel do HD e pule para o passo 4.
+
+1. Ponha o disquete do DOS no drive A: e clique em **Reiniciar a máquina**.
+2. Rode `fdisk` e crie uma partição primária ocupando o disco inteiro. A máquina reinicia, ainda
+   pelo disquete.
+3. Formate com o sistema e copie o DOS:
+
+```bat
+format c: /s
+md c:\dos
+copy a:*.* c:\dos
+```
+
+4. Se o DOS vier em mais de um disquete, troque o disco e repita a cópia.
+5. Crie os dois arquivos de configuração. `^Z` é Ctrl+Z, seguido de Enter:
+
+```bat
+copy con c:\config.sys
+FILES=20
+BUFFERS=20
+^Z
+copy con c:\autoexec.bat
+@echo off
+path c:\dos
+prompt $p$g
+^Z
+```
+
+6. Ejete o disquete e reinicie. A máquina deve parar em `C:\>`.
+
+O `FILES=20` é necessário: a lojinha mantém seis arquivos abertos, e o padrão do DOS não chega.
+
+### 3. Instalar o Turbo Pascal
+
+Instale em **`C:\TP`**, onde os arquivos `.BAT` deste projeto o procuram. Devem ficar lá o `TPC.EXE`
+(compilador), o `TURBO.EXE` (editor) e o `TURBO.TPL`.
+
+### 4. Levar os fontes para a máquina
+
+Gere o disquete no seu computador:
+
+```bash
+ferramentas/disquete.sh lojinha.img fontes/*.PAS testes/* exemplos/*.PAS instala/*
+```
+
+Ponha `lojinha.img` no drive B: e, no DOS, copie para o HD. No disquete não sobra espaço para
+compilar tudo.
+
+```bat
+md c:\build
+copy b:*.* c:\build
+```
+
+### 5. Instalar a lojinha
+
+```bat
+c:
+cd \build
+instala
+c:\lojinha\lojinha
+```
+
+O `instala` compila e copia o programa para `C:\LOJINHA`. Rodar de novo atualiza o programa sem
+tocar nos cadastros nem na configuração.
+
+### Guardar o HD
+
+O HD é salvo sozinho **naquele navegador**. Limpar os dados do navegador apaga essa cópia, e a página
+aberta de outro endereço ou de outra pasta pode não enxergá-la. Use **Baixar imagem** de vez em
+quando. Já o que for gravado num disquete só fica se você baixar a imagem dele.
+
+## O que dá para fazer na máquina
+
+### Usar a lojinha
+
+- **Cadastros:** digite o CPF ou o código de barras. Se existir, mostra e oferece editar ou remover;
+  se não, oferece inserir. Nos campos, as setas navegam, F10 confirma e Esc desiste. O CPF tem o
+  dígito verificador conferido; para experimentar, use `123.456.789-09`.
+- **Buscas:** digite o começo do nome e tecle Enter. Escolha na lista e o cadastro abre.
+- **Manutenção:** retira os excluídos e refaz os índices.
+
+A configuração fica em `C:\LOJINHA\LOJINHA.CFG`:
+
+| Linha | O que é |
+|---|---|
+| `Dados` | Pasta dos cadastros (`C:\LOJDADOS`) |
+| `Pagina` | Página de código do DOS; com 850, a busca ignora acentos |
+| `CacheClientes`, `CacheProdutos` | Páginas de memória para cada arquivo, no mínimo 8 |
+
+### Rodar os testes
+
+Em `C:\BUILD`, `testa` compila e roda. Com um número, roda só aquele caso. O resultado fica também
+num arquivo `.LOG`.
+
+```bat
+testa t_bptree
+testa t_bptree 5
+```
+
+| Teste | O que confere |
+|---|---|
+| `t_rb` | Árvore red-black |
+| `t_cache` | Cache de páginas e gravação em disco |
+| `t_bptree` | B+Tree, inclusive com queda de luz simulada |
+| `t_ordena` | Ordenação externa e agregação |
+| `t_tabela` | Registros com índices, reindexação e compactação |
+| `t_form` | Campos e formulários |
+| `t_cadast` | Telas de cadastro |
+| `t_busca` | Lista e busca por nome |
+
+### Ver uma agregação de verdade
+
+O exemplo `RELAT` soma 10.000 vendas por produto. Os dados estão no projeto em QBasic
+([`vendas1.csv`](https://github.com/EdyKnopfler/retrocomputing-qbasic/blob/main/testes/vendas1.csv));
+leve o arquivo num disquete e copie para `C:\BUILD`:
+
+```bat
+testa relat vendas1.csv
+testa relat vendas1.csv 8000
+```
+
+O segundo comando limita a memória a 8.000 bytes, para obrigar o uso de arquivos temporários. O
+resultado sai em `RELAT.TXT`.
+
+### Programar
+
+`c:\tp\turbo` abre o editor do Turbo Pascal; `c:\tp\tpc /m programa` compila pela linha de comando.
+Para trazer um arquivo de volta, copie para um disquete e use **Baixar** no painel do drive.
+
+A máquina continua rodando com a aba escondida: dá para deixar um teste demorado processando.
+
+## O que tem em cada pasta
+
+| Pasta | Conteúdo |
+|---|---|
+| `fontes/` | As units e o programa `LOJINHA.PAS` |
+| `testes/`, `exemplos/` | Programas de teste e de demonstração |
+| `instala/` | Instalador e configuração inicial |
+| `medicoes/` | Medições de velocidade que embasaram decisões |
+| `pagina/` | A página do 286 |
+| `ferramentas/` | `disquete.sh` gera disquetes de 720 KB; `roda.js` roda um programa no emulador sem ninguém olhando (Node e Playwright) |
+
+## Créditos
+
+O emulador é o [PCjs](https://www.pcjs.org/), de Jeff Parsons, com licença MIT.
+
+As ROMs do BIOS do AT e da placa EGA são da IBM, e a licença do PCjs não as cobre: ele as mantém para
+fins de arquivo e demonstração. Este repositório não as distribui. A página online e o `monta.py` as
+buscam no repositório do PCjs.
+
+O DOS e o Turbo Pascal também são de terceiros e ficam por conta de cada um.

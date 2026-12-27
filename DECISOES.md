@@ -23,6 +23,8 @@ testa sozinho com `ferramentas/roda.js`.
 
 ## Ambiente
 
+- Página do 286 em `pagina/` (online) e `pagina/offline/` (`monta.py` baixa PCjs e ROMs para
+  `assets/`, fora do git). ROMs, DOS, Turbo Pascal e imagens de HD nunca vão para o repositório.
 - 286, 1 MB, HD de 20 MB, PC DOS 3.30, Turbo Pascal 5.5 em `C:\TP`.
 - Programa pequeno: 572 KB livres. O DOS 3.3 não tem HMA.
 - Fontes em ASCII puro com CRLF; nomes 8.3.
