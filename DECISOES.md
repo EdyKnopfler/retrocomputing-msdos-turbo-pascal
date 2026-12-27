@@ -93,8 +93,12 @@ principalmente mover registros e calcular posições.
   volta para a chave. A chave não é editável e é completada com zeros à esquerda.
 - `CLIENTES.PAS` e `PRODUTOS.PAS`: a tabela e a tela de cada um. CPF com verificador errado é
   recusado; código de barras errado avisa e pode ser aceito (código interno da loja).
-- `LOJINHA.PAS`: menu e manutenção (compacta e reindexa tudo). `LOJINHA.CFG`: `Pagina`,
-  `CacheClientes`, `CacheProdutos`. `instala/INSTALA.BAT` compila e copia para `C:\LOJINHA`.
+- `LOJINHA.PAS`: menu e manutenção (compacta e reindexa tudo). `LOJINHA.CFG`: `Dados`,
+  `Pagina`, `CacheClientes`, `CacheProdutos`. `instala/INSTALA.BAT` compila e copia para
+  `C:\LOJINHA`.
+- Os cadastros ficam separados do programa, na pasta `Dados` da configuração (padrão
+  `C:\LOJDADOS`; pedido do usuário). O `.CFG` é lido da pasta do `.EXE`, então o programa abre
+  de qualquer lugar. Se a pasta não existe, pergunta antes de criar.
 - Busca por nome (decisão do usuário): nada de lista completa para navegar. Será uma opção do
   menu, "Buscar cliente/produto": primeiro o texto, depois só a lista dos que combinam, e
   escolhe um. O usuário vai pensar na tela. Os índices por nome já existem.

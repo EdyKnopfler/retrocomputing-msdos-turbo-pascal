@@ -1,11 +1,13 @@
 program Lojinha;
-{ Sistema de controle de lojinha. Configuracao em LOJINHA.CFG, na pasta atual. }
+{ Sistema de controle de lojinha. Configuracao em LOJINHA.CFG, na pasta do
+  programa; os cadastros ficam na pasta indicada la. }
 
 uses Crt, Teclado, Collate, Tabela, Cadastro, Config, Clientes, Produtos;
 
 var
   Teclas: TTeclado;
   Cfg: TConfig;
+  Dados: string;                    { pasta dos cadastros }
   Texto: TCollate;
   TabCli: TClientes;
   TabPro: TProdutos;
@@ -13,6 +15,26 @@ var
   TelaPro: TCadProdutos;
   Opcao: Char;
   T: Word;
+
+{ Pergunta antes de criar: pode ser so um engano na configuracao }
+procedure PreparaPasta;
+begin
+  if PastaExiste(Dados) then Exit;
+  Write('A pasta dos cadastros, ', Dados, ', nao existe. Criar? (S/N) ');
+  if UpCase(Chr(Lo(Teclas.Le))) <> 'S' then
+  begin
+    WriteLn;
+    WriteLn('Confira a linha Dados= em ', Cfg.Arquivo);
+    Halt(1);
+  end;
+  WriteLn;
+  {$I-}
+  MkDir(Dados);
+  {$I+}
+  if IOResult = 0 then Exit;
+  WriteLn('Nao foi possivel criar ', Dados);
+  Halt(1);
+end;
 
 procedure Abre(var Tab: TTabela; Nome: string);
 begin
@@ -67,6 +89,9 @@ begin
   WriteLn('  2. Cadastro de produtos');
   WriteLn('  3. Manutencao');
   WriteLn('  0. Sair');
+  GotoXY(2, 25);
+  Write('Cadastros em ', Dados);
+  GotoXY(1, 8);
   WriteLn;
   TextColor(Yellow);
   AvisaSe(TabCli, 'Clientes');
@@ -79,10 +104,13 @@ end;
 begin
   CheckBreak := False;              { Ctrl-Break nao derruba o programa }
   Teclas.Inicia;
-  Cfg.Inicia('LOJINHA.CFG');
+  Cfg.Inicia(PastaDoPrograma + 'LOJINHA.CFG');
+  Dados := Cfg.Texto('Dados', 'C:\LOJDADOS');
+  PreparaPasta;
+  Dados := ComBarra(Dados);
   Texto.ParaPagina(Cfg.Numero('Pagina', 437, 0, 65535));
-  TabCli.Inicia('', Cfg.Numero('CacheClientes', 32, 8, 16000), @Texto);
-  TabPro.Inicia('', Cfg.Numero('CacheProdutos', 32, 8, 16000), @Texto);
+  TabCli.Inicia(Dados, Cfg.Numero('CacheClientes', 32, 8, 16000), @Texto);
+  TabPro.Inicia(Dados, Cfg.Numero('CacheProdutos', 32, 8, 16000), @Texto);
   Abre(TabCli, 'clientes');
   Abre(TabPro, 'produtos');
   TelaCli.Inicia(@Teclas, @TabCli);

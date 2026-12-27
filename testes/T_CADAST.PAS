@@ -214,8 +214,28 @@ begin
   ConfereInt('minimo', 8, C.Numero('Cache', 32, 8, 100));
   ConfereInt('nao e numero', 32, C.Numero('Torto', 32, 8, 100));
   ConfereInt('falta', 5, C.Numero('Outro', 5, 0, 100));
+  ConfereTxt('texto que falta', 'C:\X', C.Texto('Dados', 'C:\X'));
   Erase(F);
   ConfereInt('sem arquivo', 437, C.Numero('Pagina', 437, 0, 999));
+end;
+
+procedure Pastas;
+var
+  Antes, Depois: string;
+begin
+  ConfereTxt('poe barra', 'C:\A\', ComBarra('C:\A'));
+  ConfereTxt('ja tinha', 'C:\A\', ComBarra('C:\A\'));
+  ConfereTxt('vazia', '', ComBarra(''));
+  GetDir(0, Antes);
+  Confere('raiz', PastaExiste('C:\'));
+  Confere('nao existe', not PastaExiste('C:\NAOTEM'));
+  MkDir('C:\T_CAD');
+  Confere('existe', PastaExiste('C:\T_CAD'));
+  Confere('com barra', PastaExiste('C:\T_CAD\'));
+  RmDir('C:\T_CAD');
+  if IOResult <> 0 then;
+  GetDir(0, Depois);
+  ConfereTxt('volta para onde estava', Antes, Depois);
 end;
 {$F-}
 
@@ -230,6 +250,7 @@ begin
   Caso('o que aparece na tela', OQueAparece);
   Caso('produtos', CadastraProduto);
   Caso('arquivo de configuracao', LeConfig);
+  Caso('pastas', Pastas);
   ClrScr;                           { os detalhes ficam em T_CADAST.LOG }
   Fim;
 end.

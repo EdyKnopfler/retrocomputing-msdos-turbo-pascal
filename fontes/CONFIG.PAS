@@ -12,6 +12,12 @@ type
     function Numero(Nome: string; Padrao, Minimo, Maximo: LongInt): LongInt;
   end;
 
+{ Onde esta o .EXE, com \ no fim }
+function PastaDoPrograma: string;
+{ Com \ no fim; vazia continua vazia, que e a pasta atual }
+function ComBarra(S: string): string;
+function PastaExiste(S: string): Boolean;
+
 implementation
 
 function Maiusculo(S: string): string;
@@ -34,7 +40,37 @@ begin
   Arquivo := AArquivo;
 end;
 
+function PastaDoPrograma: string;
+var
+  S: string;
+begin
+  S := ParamStr(0);
+  while (S <> '') and not (S[Length(S)] in ['\', ':']) do Dec(S[0]);
+  PastaDoPrograma := S;
+end;
+
+function ComBarra(S: string): string;
+begin
+  if (S <> '') and not (S[Length(S)] in ['\', ':']) then S := S + '\';
+  ComBarra := S;
+end;
+
 {$I-}
+{ Entra nela e volta }
+function PastaExiste(S: string): Boolean;
+var
+  Atual: string;
+begin
+  GetDir(0, Atual);
+  S := ComBarra(S);
+  if (Length(S) > 1) and (S[Length(S)] = '\') and (S[Length(S) - 1] <> ':') then
+    Dec(S[0]);                      { ChDir so aceita a barra na raiz }
+  ChDir(S);
+  PastaExiste := IOResult = 0;
+  ChDir(Atual);
+  if IOResult <> 0 then;
+end;
+
 function TConfig.Texto(Nome, Padrao: string): string;
 var
   F: Text;
