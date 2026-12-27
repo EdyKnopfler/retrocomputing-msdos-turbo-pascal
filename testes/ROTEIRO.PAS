@@ -8,7 +8,7 @@ uses Teclado;
 type
   { Digita o roteiro. Entre chaves, tecla especial: E D C B = setas, H = Home,
     F = End, I = Ins, X = Del, A = Backspace, T = Tab, R = Shift-Tab,
-    N = Enter, S = Esc, G = F10 }
+    N = Enter, S = Esc, G = F10, P = PgUp, V = PgDn }
   TRoteiro = object(TTeclado)
     Texto: string;
     Pos: Integer;
@@ -60,6 +60,8 @@ begin
     'N': Le := TcEnter;
     'S': Le := TcEsc;
     'G': Le := TcF10;
+    'P': Le := TcPgUp;
+    'V': Le := TcPgDn;
   end;
   Inc(Pos, 2);
 end;

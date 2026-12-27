@@ -99,9 +99,16 @@ principalmente mover registros e calcular posições.
 - Os cadastros ficam separados do programa, na pasta `Dados` da configuração (padrão
   `C:\LOJDADOS`; pedido do usuário). O `.CFG` é lido da pasta do `.EXE`, então o programa abre
   de qualquer lugar. Se a pasta não existe, pergunta antes de criar.
-- Busca por nome (decisão do usuário): nada de lista completa para navegar. Será uma opção do
-  menu, "Buscar cliente/produto": primeiro o texto, depois só a lista dos que combinam, e
-  escolhe um. O usuário vai pensar na tela. Os índices por nome já existem.
+- Busca por nome (desenho do usuário): nada de lista completa para navegar. Opção do menu;
+  primeiro o campo de texto, depois do Enter a lista só dos que combinam. Enter abre no
+  cadastro, Esc volta ao campo, Esc no campo volta ao menu. Depois do cadastro, volta ao campo
+  com o texto. "Combinar" é começar com o texto, na forma canônica do índice.
+- `LISTA.PAS`: `TLista` abstrata, rolável. Cada item é uma linha de texto livre, sem colunas, e
+  um número. Só as linhas visíveis ficam na memória. `BUSCA.PAS`: `TListaTabela` (registros de
+  uma tabela por um índice secundário; a subclasse dá `TextoLinha`) e `TBusca` (a tela).
+- Andar para trás no índice: as folhas só apontam para a frente, e o formato não mudou.
+  `AntesDe` desce da raiz e volta pela trilha (a recursão) até um filho à esquerda. Na tabela,
+  `PrimeiroPor` e `VizinhoPor` andam nos dois sentidos a partir da posição do registro.
 - Campos (do projeto anterior): cliente com CPF, nome,
   telefone, endereço (60), complemento (40), CEP, cidade, UF; produto com código de barras,
   descrição (50) e preço. Estoque fica para as vendas.
@@ -230,7 +237,7 @@ Cada etapa termina com um teste que roda sozinho e grava o resultado em texto.
 3. B+Tree (pronta)
 4. External sort e agregação com red-black (prontos)
 5. Reconstrução dos índices (prontas: `Reindexa` e `Compacta`; falta a opção de menu)
-6. Cadastros e telas (pela chave: prontos; falta a busca por nome)
+6. Cadastros e telas (prontos)
 7. Vendas
 8. Relatórios
 

@@ -2,7 +2,8 @@ program Lojinha;
 { Sistema de controle de lojinha. Configuracao em LOJINHA.CFG, na pasta do
   programa; os cadastros ficam na pasta indicada la. }
 
-uses Crt, Teclado, Collate, Tabela, Cadastro, Config, Clientes, Produtos;
+uses Crt, Teclado, Collate, Tabela, Cadastro, Config, Lista, Busca, Clientes,
+  Produtos;
 
 var
   Teclas: TTeclado;
@@ -13,6 +14,9 @@ var
   TabPro: TProdutos;
   TelaCli: TCadClientes;
   TelaPro: TCadProdutos;
+  ListaCli: TListaClientes;
+  ListaPro: TListaProdutos;
+  BuscaCli, BuscaPro: TBusca;
   Opcao: Char;
   T: Word;
 
@@ -46,7 +50,7 @@ end;
 procedure AvisaSe(var Tab: TTabela; Nome: string);
 begin
   if Tab.PrecisaReindexar then
-    WriteLn('  ATENCAO: ', Nome, ' precisa ser reindexado. Use a opcao 3.');
+    WriteLn('  ATENCAO: ', Nome, ' precisa ser reindexado. Use a opcao 5.');
 end;
 
 procedure Compacta(var Tab: TTabela; Nome: string);
@@ -87,11 +91,13 @@ begin
   WriteLn;
   WriteLn('  1. Cadastro de clientes');
   WriteLn('  2. Cadastro de produtos');
-  WriteLn('  3. Manutencao');
+  WriteLn('  3. Buscar cliente');
+  WriteLn('  4. Buscar produto');
+  WriteLn('  5. Manutencao');
   WriteLn('  0. Sair');
   GotoXY(2, 25);
   Write('Cadastros em ', Dados);
-  GotoXY(1, 8);
+  GotoXY(1, 10);
   WriteLn;
   TextColor(Yellow);
   AvisaSe(TabCli, 'Clientes');
@@ -115,16 +121,22 @@ begin
   Abre(TabPro, 'produtos');
   TelaCli.Inicia(@Teclas, @TabCli);
   TelaPro.Inicia(@Teclas, @TabPro);
+  ListaCli.Inicia(@Teclas, @TabCli);
+  ListaPro.Inicia(@Teclas, @TabPro);
+  BuscaCli.Inicia(@ListaCli, @TelaCli, 'Buscar cliente');
+  BuscaPro.Inicia(@ListaPro, @TelaPro, 'Buscar produto');
   repeat
     Menu;
     repeat
       T := Teclas.Le;
       if T < 256 then Opcao := Chr(T) else Opcao := #0;
-    until Opcao in ['0'..'3'];
+    until Opcao in ['0'..'5'];
     case Opcao of
       '1': TelaCli.Executa;
       '2': TelaPro.Executa;
-      '3': Manutencao;
+      '3': BuscaCli.Executa;
+      '4': BuscaPro.Executa;
+      '5': Manutencao;
     end;
   until Opcao = '0';
   ClrScr;

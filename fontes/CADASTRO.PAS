@@ -23,6 +23,7 @@ const
   LinhaMensagem = 25;
 
 type
+  PCadastro = ^TCadastro;
   TCadastro = object
     Codigo: TCampoDigitos;
     Form: TFormulario;
@@ -45,10 +46,11 @@ type
     function CodigoValido: Boolean; virtual;
 
     procedure Executa;
+    { So esse registro, e volta. O resultado fica em Aviso }
+    procedure AbreChave(AChave: string);
 
     { interno }
     function PedeCodigo: Boolean;
-    procedure Moldura;
     procedure Achou(var Chave);
     procedure NaoAchou;
     procedure Resultado(Ok: Boolean; S: string);
@@ -56,6 +58,10 @@ type
 
 { Mensagem para um codigo de erro da tabela }
 function TextoErro(Erro: Integer): string;
+
+{ Limpa a tela e poe o titulo; e a linha de ajuda }
+procedure TelaNova(ATitulo: string);
+procedure Ajuda(S: string);
 
 implementation
 
@@ -104,14 +110,14 @@ begin
   CodigoValido := True;
 end;
 
-procedure TCadastro.Moldura;
+procedure TelaNova(ATitulo: string);
 begin
   TextColor(LightGray);
   TextBackground(Black);
   ClrScr;
   GotoXY(2, 2);
   TextColor(White);
-  Write(Titulo);
+  Write(ATitulo);
   TextColor(LightGray);
 end;
 
@@ -125,23 +131,11 @@ end;
 
 { False = quer sair }
 function TCadastro.PedeCodigo: Boolean;
-var
-  T: Word;
-  Sobrepoe: Boolean;
 begin
   Ajuda('Digite o codigo e tecle Enter.  Vazio ou Esc: volta ao menu');
   Form.Mensagem(Aviso);
   Aviso := '';
-  Sobrepoe := False;
-  Codigo.Entra;
-  repeat
-    Codigo.Desenha(True);
-    Codigo.PoeCursor;
-    T := Teclas^.Le;
-    Form.Mensagem('');
-    if Codigo.Trata(T, Sobrepoe) then;
-  until (T = TcEnter) or (T = TcEsc);
-  PedeCodigo := (T = TcEnter) and (Codigo.Texto <> '');
+  PedeCodigo := Form.Pede(@Codigo) and (Codigo.Texto <> '');
   if Codigo.Texto <> '' then
     while Length(Codigo.Texto) < Codigo.Tam do
       Codigo.Texto := '0' + Codigo.Texto;
@@ -213,7 +207,7 @@ var
 begin
   Aviso := '';
   Codigo.Texto := '';
-  Moldura;
+  TelaNova(Titulo);
   repeat
     Form.Limpa;
     Form.Mostra;
@@ -223,6 +217,17 @@ begin
     else if Tab^.Erro = 0 then NaoAchou
     else Resultado(False, '');
   until False;
+end;
+
+procedure TCadastro.AbreChave(AChave: string);
+begin
+  Aviso := '';
+  TelaNova(Titulo);
+  Codigo.Texto := AChave;
+  Codigo.Desenha(False);
+  if Tab^.Acha(AChave[1], Reg^) then Achou(AChave[1])
+  else if Tab^.Erro = 0 then Aviso := 'Nao encontrado'
+  else Resultado(False, '');
 end;
 
 end.

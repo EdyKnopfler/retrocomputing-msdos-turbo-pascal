@@ -1,9 +1,9 @@
 unit Clientes;
-{ Tabela e tela de clientes. }
+{ Tabela, tela de cadastro e lista de clientes. }
 
 interface
 
-uses Teclado, Campos, Collate, Tabela, Cadastro;
+uses Teclado, Campos, Collate, Tabela, Cadastro, Lista, Busca;
 
 const
   ClientePorNome = 1;               { indice secundario }
@@ -44,6 +44,12 @@ type
     procedure ParaCampos; virtual;
     procedure DosCampos; virtual;
     function CodigoValido: Boolean; virtual;
+  end;
+
+  TListaClientes = object(TListaTabela)
+    R: TCliente;
+    constructor Inicia(ATeclas: PTeclado; ATab: PClientes);
+    function TextoLinha: string; virtual;
   end;
 
 implementation
@@ -134,6 +140,20 @@ end;
 function TCadClientes.CodigoValido: Boolean;
 begin
   CodigoValido := CpfValido(Codigo.Texto);
+end;
+
+{ ---------------- lista ---------------- }
+
+constructor TListaClientes.Inicia(ATeclas: PTeclado; ATab: PClientes);
+begin
+  TListaTabela.Prepara(ATeclas, ATab, ClientePorNome, @R);
+end;
+
+{ O CPF separa os de mesmo nome }
+function TListaClientes.TextoLinha: string;
+begin
+  TextoLinha := Esquerda(R.Nome, 52) + Copy(R.Cpf, 1, 3) + '.'
+    + Copy(R.Cpf, 4, 3) + '.' + Copy(R.Cpf, 7, 3) + '-' + Copy(R.Cpf, 10, 2);
 end;
 
 end.

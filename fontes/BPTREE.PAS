@@ -84,6 +84,9 @@ type
     function Inicio(var C: TCursor): Boolean;
     function APartirDe(var C: TCursor; var Chave): Boolean;
     function Proximo(var C: TCursor; var Chave; var Dado: LongInt): Boolean;
+    { Para andar para tras: poe o cursor na maior chave menor que Chave, e
+      Proximo a le. False com Erro = 0: nao ha }
+    function AntesDe(var C: TCursor; var Chave): Boolean;
 
     { Muitas alteracoes seguidas, sem esperar o disco a cada uma. Queda no
       meio obriga a reindexar. Zerando = True comeca de um indice vazio, e e
@@ -96,6 +99,8 @@ type
     function DadoDe(P: PPagina; i: Word): LongInt;
     function Busca(P: PPagina; var Chave; var Igual: Boolean): Word;
     function Desce(var Chave; var C: TCaminho): PPagina;
+    function UltimaAntes(Num: LongInt; Nivel: Integer; var C: TCursor;
+                         var Chave): Boolean;
     procedure Encaixa(P: PPagina; i: Word; var Chave; Dado: LongInt);
     function Divide(P, D: PPagina; NumD: LongInt; i: Word; Ponta: Boolean;
                     var Chave; Dado: LongInt): Boolean;
@@ -132,6 +137,11 @@ type
     { False quando acabam as iguais a Chave }
     function ProximoIgual(var C: TCursor; var Chave;
                           var Dado: LongInt): Boolean;
+
+    { O mesmo, contando tambem o dado: entre iguais, a partir desse dado e
+      antes dele }
+    function APartirDoPar(var C: TCursor; var Chave; Dado: LongInt): Boolean;
+    function AntesDoPar(var C: TCursor; var Chave; Dado: LongInt): Boolean;
 
     procedure Canoniza(var K);
     procedure Compoe(var Chave; Dado: LongInt; var K);      { interno }
@@ -405,6 +415,59 @@ begin
     Paginas.Solta(P);
   end;
   APartirDe := P <> nil;
+end;
+
+{ As folhas so apontam para a frente. Para tras, a trilha da raiz ate a folha
+  fica na recursao: se nao ha nada antes neste no, quem chamou tenta o filho
+  a esquerda. Passa por cima de folhas vazias }
+function TIndice.UltimaAntes(Num: LongInt; Nivel: Integer; var C: TCursor;
+  var Chave): Boolean;
+var
+  P: PPagina;
+  i: Integer;
+  Filho: LongInt;
+  Igual: Boolean;
+begin
+  UltimaAntes := False;
+  P := Paginas.Pega(Num);
+  Erro := Paginas.Erro;
+  if P = nil then Exit;
+  i := Busca(P, Chave, Igual);      { quantas sao menores }
+  if PNodo(P)^.Tipo = Folha then
+  begin
+    Paginas.Solta(P);
+    C.Folha := Num;
+    C.Pos := i - 1;
+    UltimaAntes := i > 0;
+    Exit;
+  end;
+  if (PNodo(P)^.Tipo <> Interno) or (Nivel = MaxAltura) then
+  begin
+    Paginas.Solta(P);
+    Erro := ErCorrompido;
+    Exit;
+  end;
+  Paginas.Solta(P);
+  while i >= 0 do
+  begin
+    P := Paginas.Pega(Num);         { pode ter saido do cache }
+    Erro := Paginas.Erro;
+    if P = nil then Exit;
+    if i = 0 then Filho := PNodo(P)^.Extra else Filho := DadoDe(P, i - 1);
+    Paginas.Solta(P);
+    if UltimaAntes(Filho, Nivel + 1, C, Chave) then
+    begin
+      UltimaAntes := True;
+      Exit;
+    end;
+    if Erro <> 0 then Exit;
+    Dec(i);
+  end;
+end;
+
+function TIndice.AntesDe(var C: TCursor; var Chave): Boolean;
+begin
+  AntesDe := UltimaAntes(Raiz, 0, C, Chave);
 end;
 
 function TIndice.Inicio(var C: TCursor): Boolean;
@@ -804,6 +867,24 @@ var
 begin
   Compoe(Chave, 0, K);
   APartirDe := TIndice.APartirDe(C, K);
+end;
+
+function TIndiceRepetido.APartirDoPar(var C: TCursor; var Chave;
+                                      Dado: LongInt): Boolean;
+var
+  K: TChave;
+begin
+  Compoe(Chave, Dado, K);
+  APartirDoPar := TIndice.APartirDe(C, K);
+end;
+
+function TIndiceRepetido.AntesDoPar(var C: TCursor; var Chave;
+                                    Dado: LongInt): Boolean;
+var
+  K: TChave;
+begin
+  Compoe(Chave, Dado, K);
+  AntesDoPar := TIndice.AntesDe(C, K);
 end;
 
 function TIndiceRepetido.Proximo(var C: TCursor; var Chave;

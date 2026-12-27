@@ -1,9 +1,9 @@
 unit Produtos;
-{ Tabela e tela de produtos. }
+{ Tabela, tela de cadastro e lista de produtos. }
 
 interface
 
-uses Teclado, Campos, Collate, Tabela, Cadastro;
+uses Teclado, Campos, Collate, Tabela, Cadastro, Lista, Busca;
 
 const
   ProdutoPorDescricao = 1;          { indice secundario }
@@ -38,6 +38,13 @@ type
     procedure ParaCampos; virtual;
     procedure DosCampos; virtual;
     function CodigoValido: Boolean; virtual;
+  end;
+
+  TListaProdutos = object(TListaTabela)
+    R: TProduto;
+    Preco: TCampoDinheiro;          { so para formatar }
+    constructor Inicia(ATeclas: PTeclado; ATab: PProdutos);
+    function TextoLinha: string; virtual;
   end;
 
 implementation
@@ -111,6 +118,20 @@ end;
 function TCadProdutos.CodigoValido: Boolean;
 begin
   CodigoValido := EanValido(Codigo.Texto);
+end;
+
+{ ---------------- lista ---------------- }
+
+constructor TListaProdutos.Inicia(ATeclas: PTeclado; ATab: PProdutos);
+begin
+  TListaTabela.Prepara(ATeclas, ATab, ProdutoPorDescricao, @R);
+  Preco.Inicia('', 1, 1);
+end;
+
+function TListaProdutos.TextoLinha: string;
+begin
+  Preco.PoeCentavos(R.Preco);
+  TextoLinha := Esquerda(R.Descricao, 52) + Direita(Preco.Texto, 10);
 end;
 
 end.

@@ -607,6 +607,30 @@ begin
   Confere('5', Pes.Insere(5, 'Josefina', 'Patos'));
 end;
 
+{ Os codigos por nome, com PrimeiroPor e VizinhoPor }
+function Anda(Adiante: Boolean; Desde: string): string;
+var
+  P: TPessoa;
+  K: TChNome;
+  Pos: LongInt;
+  S: string;
+  Tem: Boolean;
+begin
+  S := '';
+  ChaveTexto(Desde, K, SizeOf(K));
+  Tem := Pes.PrimeiroPor(PorNome, K, Pos, P);
+  if Tem and not Adiante then
+    while Pes.VizinhoPor(PorNome, True, Pos, P) do;
+  if not Adiante then Tem := Pes.LeRegistro(Pos, P);
+  while Tem do
+  begin
+    S := S + Chr(48 + P.Codigo[2]);
+    Tem := Pes.VizinhoPor(PorNome, Adiante, Pos, P);
+  end;
+  if Pes.Erro <> 0 then S := S + '!';
+  Anda := S;
+end;
+
 procedure BuscaPorNome;
 var
   C: TCursor;
@@ -621,6 +645,9 @@ begin
   Confere('registro inteiro', Pes.ProximoPor(PorNome, C, P));
   ConfereTxt('nome', 'Ana', P.Nome);
   ConfereTxt('cidade', 'Uberaba', P.Cidade);
+  { nos dois sentidos, sem cursor }
+  ConfereTxt('ida', '41352', Anda(True, ''));
+  ConfereTxt('volta', '25314', Anda(False, ''));
   Confere('codigo repetido', not Pes.Insere(2, 'Outra', 'Outra'));
   ConfereTxt('nao entrou nos indices', '41352', Pes.Lista(PorNome, ''));
   Confere('fecha', Pes.Fecha);

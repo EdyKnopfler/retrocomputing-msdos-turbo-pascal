@@ -119,6 +119,16 @@ type
     function APartirDePor(N: Integer; var C: TCursor; var Chave): Boolean;
     function ProximoPor(N: Integer; var C: TCursor; var R): Boolean;
 
+    { Para listas que andam nos dois sentidos, sem cursor: Pos identifica o
+      registro (ate a proxima Compacta). O primeiro a partir de Chave, e o
+      seguinte ou o anterior ao registro Pos }
+    function PrimeiroPor(N: Integer; var Chave; var Pos: LongInt;
+                         var R): Boolean;
+    function VizinhoPor(N: Integer; Adiante: Boolean; var Pos: LongInt;
+                        var R): Boolean;
+    { O registro Pos. False com Erro = 0: esta excluido }
+    function LeRegistro(Pos: LongInt; var R): Boolean;
+
     { interno }
     procedure LiberaTudo;
     function PoeSecundarias(var R; Pos: LongInt): Boolean;
@@ -129,6 +139,8 @@ type
     function LePos(Pos: LongInt; var R): Boolean;
     function GravaPos(Pos: LongInt; var R): Boolean;
     function Vale(var R): Boolean;
+    function LePor(N: Integer; var C: TCursor; var Pos: LongInt;
+                   var R): Boolean;
   end;
 
 implementation
@@ -684,12 +696,12 @@ end;
 
 { Confere o registro com o indice: uma queda no meio de uma alteracao pode
   ter deixado os dois em desacordo }
-function TTabela.ProximoPor(N: Integer; var C: TCursor; var R): Boolean;
+function TTabela.LePor(N: Integer; var C: TCursor; var Pos: LongInt;
+                       var R): Boolean;
 var
   K, KR: TChave;
-  Pos: LongInt;
 begin
-  ProximoPor := False;
+  LePor := False;
   if not Pode then Exit;
   if not Sec[N]^.Proximo(C, K, Pos) then
   begin
@@ -706,7 +718,47 @@ begin
     Exit;
   end;
   Move(Reg^, R, TamReg);
-  ProximoPor := True;
+  LePor := True;
+end;
+
+function TTabela.ProximoPor(N: Integer; var C: TCursor; var R): Boolean;
+var
+  Pos: LongInt;
+begin
+  ProximoPor := LePor(N, C, Pos, R);
+end;
+
+function TTabela.PrimeiroPor(N: Integer; var Chave; var Pos: LongInt;
+                             var R): Boolean;
+var
+  C: TCursor;
+begin
+  PrimeiroPor := False;
+  if APartirDePor(N, C, Chave) then PrimeiroPor := LePor(N, C, Pos, R);
+end;
+
+function TTabela.VizinhoPor(N: Integer; Adiante: Boolean; var Pos: LongInt;
+                            var R): Boolean;
+var
+  C: TCursor;
+  K: TChave;
+  Ok: Boolean;
+begin
+  VizinhoPor := False;
+  if not Pode then Exit;
+  if not LePos(Pos, Reg^) then Exit;
+  PegaSecundaria(N, Reg^, K);
+  if Adiante then Ok := Sec[N]^.APartirDoPar(C, K, Pos + 1)
+  else Ok := Sec[N]^.AntesDoPar(C, K, Pos);
+  Erro := Sec[N]^.Erro;
+  if Ok then VizinhoPor := LePor(N, C, Pos, R);
+end;
+
+function TTabela.LeRegistro(Pos: LongInt; var R): Boolean;
+begin
+  LeRegistro := False;
+  if not Pode then Exit;
+  if LePos(Pos, R) then LeRegistro := Vale(R);
 end;
 
 end.

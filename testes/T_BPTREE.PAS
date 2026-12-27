@@ -3,7 +3,7 @@ program T_BPTree;
   Paginas pequenas de proposito: poucas chaves ja dao varios niveis. }
 {$I-}
 
-uses Dos, Testes, RBTree, Disco, Cache, Collate, BPTree;
+uses Dos, Testes, Chaves, RBTree, Disco, Cache, Collate, BPTree;
 
 const
   Nome1 = 'C:\T_BPT1.TMP';
@@ -158,6 +158,26 @@ begin
 end;
 
 { Todas as regras; Qtd = chaves esperadas }
+{ Do fim para o comeco: todas, e em ordem }
+procedure DeTras(var T: TIndice; Qtd: LongInt);
+var
+  C: TCursor;
+  K, Antes: array[1..255] of Byte;
+  D, N: LongInt;
+begin
+  FillChar(Antes, SizeOf(Antes), 255);
+  N := 0;
+  while (N <= Qtd) and T.AntesDe(C, Antes) do
+  begin
+    if not T.Proximo(C, K, D) or (ComparaBytes(K, Antes, T.TamChave) >= 0) then
+      Defeito := 'de tras para a frente: ordem';
+    Move(K, Antes, SizeOf(K));
+    Inc(N);
+  end;
+  if (Defeito = '') and ((N <> Qtd) or (T.Erro <> 0)) then
+    Defeito := 'de tras para a frente: total';
+end;
+
 procedure Verifica(var T: TIndice; Onde: string; Qtd: LongInt);
 var
   P: PPagina;
@@ -172,6 +192,7 @@ begin
   if (Defeito = '') and (FolhaAnterior <> -1) then
     Defeito := 'a ultima folha aponta para outra';
   if (Defeito = '') and (Contadas <> Qtd) then Defeito := 'total de chaves';
+  if Defeito = '' then DeTras(T, Qtd);
   for i := 1 to T.Paginas.Ocupadas do
     if T.Paginas.Quadros^[i - 1]^.Presa <> 0 then
       Defeito := 'pagina esquecida presa';

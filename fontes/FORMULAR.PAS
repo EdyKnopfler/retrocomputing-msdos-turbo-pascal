@@ -43,6 +43,8 @@ type
     procedure Mostra;               { desenha, sem editar }
     procedure Limpa;                { esvazia os campos }
     function Executa: Boolean;
+    { Edita um campo sozinho. True = Enter; False = Esc }
+    function Pede(C: PCampo): Boolean;
 
     { Validacao que envolve mais de um campo, ou consulta. Chamada depois que
       cada campo passou; devolve o campo com problema, ou 0 }
@@ -170,6 +172,24 @@ begin
   until (C = #27) or (Pos(C, Letras) > 0);
   Opcao := C;
   Mensagem('');
+end;
+
+function TFormulario.Pede(C: PCampo): Boolean;
+var
+  T: Word;
+  Troca: Boolean;
+begin
+  Troca := False;
+  C^.Entra;
+  repeat
+    C^.Desenha(True);
+    C^.PoeCursor;
+    T := Teclas^.Le;
+    Mensagem('');
+    if C^.Trata(T, Troca) then;
+  until (T = TcEnter) or (T = TcEsc);
+  C^.Desenha(False);
+  Pede := T = TcEnter;
 end;
 
 procedure TFormulario.Mostra;
