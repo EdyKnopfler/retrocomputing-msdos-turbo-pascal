@@ -45,6 +45,8 @@ type
     function Executa: Boolean;
     { Edita um campo sozinho. True = Enter; False = Esc }
     function Pede(C: PCampo): Boolean;
+    { O mesmo, saindo com qualquer tecla especial que nao seja do campo }
+    function PedeTecla(C: PCampo): Word;
 
     { Validacao que envolve mais de um campo, ou consulta. Chamada depois que
       cada campo passou; devolve o campo com problema, ou 0 }
@@ -177,6 +179,16 @@ end;
 function TFormulario.Pede(C: PCampo): Boolean;
 var
   T: Word;
+begin
+  repeat
+    T := PedeTecla(C);
+  until (T = TcEnter) or (T = TcEsc);
+  Pede := T = TcEnter;
+end;
+
+function TFormulario.PedeTecla(C: PCampo): Word;
+var
+  T: Word;
   Troca: Boolean;
 begin
   Troca := False;
@@ -186,10 +198,9 @@ begin
     C^.PoeCursor;
     T := Teclas^.Le;
     Mensagem('');
-    if C^.Trata(T, Troca) then;
-  until (T = TcEnter) or (T = TcEsc);
+  until not C^.Trata(T, Troca);
   C^.Desenha(False);
-  Pede := T = TcEnter;
+  PedeTecla := T;
 end;
 
 procedure TFormulario.Mostra;

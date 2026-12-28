@@ -31,10 +31,15 @@ type
     function Vizinho(Adiante: Boolean; var AId: LongInt;
                      var S: string): Boolean; virtual;
 
+    { Teclas que saem da lista: Enter e Esc. A subclasse pode por outras }
+    function Encerra(T: Word): Boolean; virtual;
+
     { Vai para o comeco. False = lista vazia }
     function Carrega: Boolean;
-    { Depois de Carrega. True = Enter, e a escolha e Id[Atual]; False = Esc }
+    { Depois de Carrega. True: a escolha e Id[Atual]; False = Esc }
     function Executa: Boolean;
+    { So desenha. Com Atual = 0, sem marcar nenhum }
+    procedure Mostra;
 
     { interno }
     procedure Desenha(i: Integer);
@@ -88,6 +93,11 @@ begin
   RunError(ErMetodoAbstrato);
 end;
 
+function TLista.Encerra(T: Word): Boolean;
+begin
+  Encerra := (T = TcEnter) or (T = TcEsc);
+end;
+
 function TLista.Carrega: Boolean;
 var
   Num: LongInt;
@@ -120,6 +130,13 @@ begin
   else Write('': Largura);
   TextColor(LightGray);
   TextBackground(Black);
+end;
+
+procedure TLista.Mostra;
+var
+  i: Integer;
+begin
+  for i := 1 to Altura do Desenha(i);
 end;
 
 { Uma linha. Rolou = True se a janela mudou }
@@ -159,14 +176,13 @@ end;
 function TLista.Executa: Boolean;
 var
   T: Word;
-  i, N, Antes: Integer;
+  N, Antes: Integer;
   Rolou: Boolean;
 begin
   Rolou := True;
   Antes := Atual;
   repeat
-    if Rolou then
-      for i := 1 to Altura do Desenha(i)
+    if Rolou then Mostra
     else if Antes <> Atual then
     begin
       Desenha(Antes);
@@ -184,8 +200,8 @@ begin
     end;
     while N > 0 do
       if Anda((T = TcBaixo) or (T = TcPgDn), Rolou) then Dec(N) else N := 0;
-  until (T = TcEnter) or (T = TcEsc) or (Qtd = 0);
-  Executa := (T = TcEnter) and (Qtd > 0);
+  until Encerra(T) or (Qtd = 0);
+  Executa := (T <> TcEsc) and (Qtd > 0);
 end;
 
 end.

@@ -56,6 +56,14 @@ type
     function Problema: string; virtual;
   end;
 
+  { Ate 9999,999 }
+  TCampoQuantidade = object(TCampo)
+    constructor Inicia(ARotulo: string; AX, AY: Byte);
+    function AceitaTexto(S: string): Boolean; virtual;
+    function Converte(C: Char): Char; virtual;
+    function Milesimos: LongInt;    { vazio = 1000 }
+  end;
+
   { Ate 9999999,99. O ponto do teclado numerico vale como virgula }
   TCampoDinheiro = object(TCampo)
     constructor Inicia(ARotulo: string; AX, AY: Byte);
@@ -284,6 +292,54 @@ begin
   Problema := S;
 end;
 
+{ ---------------- numero com virgula ---------------- }
+
+function Decimal(var S: string; Inteiros, Casas: Integer): Boolean;
+var
+  i, V: Integer;
+begin
+  Decimal := False;
+  V := Pos(',', S);
+  for i := 1 to Length(S) do
+    if (i <> V) and ((S[i] < '0') or (S[i] > '9')) then Exit;
+  if V = 0 then Decimal := Length(S) <= Inteiros
+  else Decimal := (V <= Inteiros + 1) and (Length(S) - V <= Casas);
+end;
+
+{ Sem a virgula: 1,5 com 3 casas = 1500 }
+function SemVirgula(S: string; Casas: Integer): LongInt;
+var
+  V, E: Integer;
+  N: LongInt;
+begin
+  if Pos(',', S) = 0 then S := S + ',';
+  V := Pos(',', S);
+  while Length(S) < V + Casas do S := S + '0';
+  Delete(S, V, 1);
+  Val(S, N, E);
+  SemVirgula := N;
+end;
+
+constructor TCampoQuantidade.Inicia(ARotulo: string; AX, AY: Byte);
+begin
+  TCampo.Inicia(ARotulo, AX, AY, 8, 9);
+end;
+
+function TCampoQuantidade.Converte(C: Char): Char;
+begin
+  if C = '.' then Converte := ',' else Converte := C;
+end;
+
+function TCampoQuantidade.AceitaTexto(S: string): Boolean;
+begin
+  AceitaTexto := Decimal(S, 4, 3);
+end;
+
+function TCampoQuantidade.Milesimos: LongInt;
+begin
+  if Texto = '' then Milesimos := 1000 else Milesimos := SemVirgula(Texto, 3);
+end;
+
 { ---------------- dinheiro ---------------- }
 
 constructor TCampoDinheiro.Inicia(ARotulo: string; AX, AY: Byte);
@@ -297,33 +353,13 @@ begin
 end;
 
 function TCampoDinheiro.AceitaTexto(S: string): Boolean;
-var
-  i, V: Integer;
 begin
-  AceitaTexto := False;
-  V := Pos(',', S);
-  for i := 1 to Length(S) do
-    if (i <> V) and ((S[i] < '0') or (S[i] > '9')) then Exit;
-  if V = 0 then AceitaTexto := Length(S) <= 7
-  else AceitaTexto := (V <= 8) and (Length(S) - V <= 2);
+  AceitaTexto := Decimal(S, 7, 2);
 end;
 
 function TCampoDinheiro.Centavos: LongInt;
-var
-  S: string;
-  V, Erro: Integer;
-  N: LongInt;
 begin
-  S := Texto;
-  V := Pos(',', S);
-  if V = 0 then S := S + '00'
-  else
-  begin
-    S := Copy(S + '00', 1, V + 2);
-    Delete(S, V, 1);
-  end;
-  Val(S, N, Erro);
-  Centavos := N;
+  Centavos := SemVirgula(Texto, 2);
 end;
 
 procedure TCampoDinheiro.PoeCentavos(V: LongInt);

@@ -10,8 +10,9 @@ páginas, ordenação externa e agregação, tudo feito aqui.
 [retrocomputing-qbasic](https://github.com/EdyKnopfler/retrocomputing-qbasic). As decisões de
 projeto e o andamento estão em [DECISOES.md](DECISOES.md).
 
-**Pronto:** cadastros de clientes e produtos, busca por nome, manutenção (compactar e reindexar).
-**Falta:** vendas, relatórios e, depois, portar para Free Pascal. A lista completa está nos
+**Pronto:** cadastros de clientes e produtos, busca por nome, vendas com total do dia, manutenção
+(compactar e reindexar).
+**Falta:** relatórios e, depois, portar para Free Pascal. A lista completa está nos
 [passos](DECISOES.md#passos).
 
 ## O que você precisa
@@ -72,7 +73,7 @@ prompt $p$g
 
 6. Ejete o disquete e reinicie. A máquina deve parar em `C:\>`.
 
-O `FILES=20` é necessário: a lojinha mantém seis arquivos abertos, e o padrão do DOS não chega.
+O `FILES=20` é necessário: a lojinha mantém nove arquivos abertos, e o padrão do DOS não chega.
 
 ### 3. Instalar o Turbo Pascal
 
@@ -126,6 +127,8 @@ Já os disquetes não são salvos: o que for gravado neles só fica se você bai
   se não, oferece inserir. Nos campos, as setas navegam, F10 confirma e Esc desiste. O CPF tem o
   dígito verificador conferido; para experimentar, use `123.456.789-09`.
 - **Buscas:** digite o começo do nome e tecle Enter. Escolha na lista e o cadastro abre.
+- **Venda:** CPF, ou só Enter para consumidor; código, ou F2 para buscar pelo nome; quantidade, ou só
+  Enter para 1. Seta para cima entra nos itens, e Del tira um. F10 fecha a venda.
 - **Manutenção:** retira os excluídos e refaz os índices.
 
 A configuração fica em `C:\LOJINHA\LOJINHA.CFG`:
@@ -156,6 +159,7 @@ testa t_bptree 5
 | `t_form` | Campos e formulários |
 | `t_cadast` | Telas de cadastro |
 | `t_busca` | Lista e busca por nome |
+| `t_venda` | Vendas, total do dia, recuperação de queda e a tela |
 
 ### Ver uma agregação de verdade
 

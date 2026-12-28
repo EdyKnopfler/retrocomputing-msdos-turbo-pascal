@@ -26,8 +26,14 @@ Cada etapa termina com testes que rodam sozinhos e gravam o resultado em texto.
   - [x] Produtos
   - [x] Busca por nome
   - [x] Menu, manutenção e instalador
-- [ ] Vendas
+- [x] Vendas
+  - [x] Arquivo por mês, com recuperação de queda
+  - [x] Total por dia em tempo real
+  - [x] Tela de venda
 - [ ] Relatórios
+  - [ ] Por data
+  - [ ] Por produto e por cliente
+  - [ ] Fechamento do mês
 - [ ] Portar para Free Pascal
   - [ ] Windows
   - [ ] Linux
@@ -273,7 +279,7 @@ for preciso, e o modo `-Mtp`.
 - Conferir tamanho de `Integer` e alinhamento dos registros. Prova: o `CLIENTE.DAT` do 286 abre
   no Linux, e vice-versa. Acentos: terminal em UTF-8, dados em um byte por letra.
 
-## Vendas: o modelo (2026-12-28, ainda não implementado)
+## Vendas (`fontes/VENDAS.PAS` e `TELAVEND.PAS`, 2026-12-28)
 
 - Regras de negócio omitidas (decisão do usuário; motivo no README): unidade de medida, desconto,
   forma de pagamento, estoque. Também não há trava de quantidade fracionária por produto.
@@ -290,5 +296,9 @@ for preciso, e o modo `-Mtp`.
   quase não encolhe (o cliente raramente compra duas vezes no dia).
 - Quantidades só se somam dentro do mesmo produto; entre produtos, só dinheiro.
 - Estorno, se vier: venda com quantidade negativa.
-- Tela proposta pelo Claude: CPF (vazio = Consumidor); código + Enter lança 1, `0,350*código`
-  lança outra quantidade; F2 busca pelo nome; Del na lista tira o item; F10 fecha a venda.
+- Tela (desenho do usuário para os campos): CPF, vazio = Consumidor; código, ou F2 que busca pelo
+  nome; quantidade em campo separado, vazia = 1. Seta para cima e Del tiram um item; F10 fecha.
+- Uma rotina só soma no dia (`SomaPendentes`), depois de cada venda e ao abrir o programa. Apagar
+  `DIAS.*` faz refazer tudo a partir das vendas. Falha na soma não desfaz a venda: avisa.
+- Medido: venda de 5 itens com a soma do dia, 24 ms; refazer os dias, 10 ms por venda. Cada item
+  ocupa 158 bytes. Até 200 itens por venda.

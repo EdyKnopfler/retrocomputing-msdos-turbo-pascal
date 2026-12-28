@@ -39,8 +39,10 @@ type
     function Combina: Boolean;
   end;
 
+  PBusca = ^TBusca;
   TBusca = object
     Campo: TCampo;
+    Aviso: string[78];              { a aparecer da proxima vez }
 
     { interno }
     Lista: PListaTabela;
@@ -50,7 +52,10 @@ type
     { O rotulo do campo e o proprio titulo }
     constructor Inicia(ALista: PListaTabela; ACad: PCadastro;
                        ATitulo: string);
+    { Escolhe e abre no cadastro, ate Esc }
     procedure Executa;
+    { So escolhe. False = Esc no campo }
+    function Escolhe(var AChave: string): Boolean;
   end;
 
 implementation
@@ -141,18 +146,16 @@ begin
   Cad := ACad;
   Titulo := ATitulo;
   T := Lista^.Tab^.TamSec[Lista^.N];
+  Aviso := '';
   Campo.Inicia(ATitulo + ': ', 2, LinhaCodigo, T, T + 1);
 end;
 
-procedure TBusca.Executa;
-var
-  Aviso: string;
+function TBusca.Escolhe(var AChave: string): Boolean;
 begin
-  Aviso := '';
-  Campo.Texto := '';
+  Escolhe := False;
   repeat
     TelaNova(Titulo);
-    Ajuda('Digite o comeco e tecle Enter.  Esc: volta ao menu');
+    Ajuda('Digite o comeco e tecle Enter.  Esc: volta');
     Cad^.Form.Mensagem(Aviso);
     Aviso := '';
     if not Cad^.Form.Pede(@Campo) then Exit;
@@ -165,15 +168,31 @@ begin
     else
     begin
       Campo.Desenha(False);
-      Ajuda('Cima/Baixo, PgUp/PgDn, Home  Enter: abre o cadastro  Esc: outra busca');
+      Ajuda('Cima/Baixo, PgUp/PgDn, Home  Enter: escolhe  Esc: outra busca');
       if Lista^.Executa then
       begin
-        Cad^.AbreChave(Lista^.ChaveEscolhida);
-        Aviso := Cad^.Aviso;
+        AChave := Lista^.ChaveEscolhida;
+        if AChave <> '' then
+        begin
+          Escolhe := True;
+          Exit;
+        end;
       end;
     end;
     if Lista^.Tab^.Erro <> 0 then Aviso := TextoErro(Lista^.Tab^.Erro);
   until False;
+end;
+
+procedure TBusca.Executa;
+var
+  K: string;
+begin
+  Campo.Texto := '';
+  while Escolhe(K) do
+  begin
+    Cad^.AbreChave(K);
+    Aviso := Cad^.Aviso;
+  end;
 end;
 
 end.
