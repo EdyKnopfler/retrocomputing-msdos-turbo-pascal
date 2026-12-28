@@ -273,7 +273,22 @@ for preciso, e o modo `-Mtp`.
 - Conferir tamanho de `Integer` e alinhamento dos registros. Prova: o `CLIENTE.DAT` do 286 abre
   no Linux, e vice-versa. Acentos: terminal em UTF-8, dados em um byte por letra.
 
-## Em aberto
+## Vendas: o modelo (2026-12-28, ainda não implementado)
 
-- Venda: quantidade, desconto, cancelamento, forma de pagamento? Controla estoque?
-- Volume de itens por mês.
+- Regras de negócio omitidas (decisão do usuário; motivo no README): unidade de medida, desconto,
+  forma de pagamento, estoque. Também não há trava de quantidade fracionária por produto.
+- Um arquivo por mês, `VAAAAMM.DAT`, que só cresce: um registro binário de tamanho fixo por item,
+  denormalizado (CPF e nome do cliente, código e descrição, preço do momento). É a fonte da
+  verdade. Cada item leva o número da venda e o total de itens: venda pela metade é descartada.
+- Quantidade em milésimos, `LongInt`. O total do item é arredondado para o centavo uma vez, na
+  venda, e gravado; os relatórios não recalculam.
+- Total por data em tempo real, numa tabela com B+Tree: um registro por dia, somado a cada venda.
+  Ele guarda até que linha do arquivo já somou; ao abrir, soma o que faltar depois de uma queda.
+- Total do mês: soma dos dias, não é gravado.
+- Por produto e por cliente: mês corrente, agrega ao pedir; mês fechado, tabelas geradas no
+  fechamento, na manutenção. Agregar a cada venda foi descartado: várias gravações por venda, e
+  quase não encolhe (o cliente raramente compra duas vezes no dia).
+- Quantidades só se somam dentro do mesmo produto; entre produtos, só dinheiro.
+- Estorno, se vier: venda com quantidade negativa.
+- Tela proposta pelo Claude: CPF (vazio = Consumidor); código + Enter lança 1, `0,350*código`
+  lança outra quantidade; F2 busca pelo nome; Del na lista tira o item; F10 fecha a venda.

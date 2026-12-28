@@ -178,6 +178,20 @@ Para trazer um arquivo de volta, copie para um disquete e use **Baixar** no pain
 
 A máquina continua rodando com a aba escondida: dá para deixar um teste demorado processando.
 
+## O que ficou de fora, de propósito
+
+Este é um estudo de estruturas de dados numa máquina antiga, não um sistema para uma loja de verdade.
+Estas regras de negócio foram omitidas:
+
+- **Unidade de medida:** o sistema só faz preço × quantidade. Se o produto é vendido fracionado, a
+  unidade faz parte da descrição: "Peito de frango (kg)". Outra unidade é outro produto.
+- **Desconto**
+- **Forma de pagamento**
+- **Estoque**
+
+São só cálculos em cima dos dados de uma linha, ou outras aplicações dos mesmos algoritmos. Para o
+estudo basta o mínimo de cada coisa: cadastro, recuperação, registro dos fatos e agregação.
+
 ## O que tem em cada pasta
 
 | Pasta | Conteúdo |
