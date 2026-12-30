@@ -233,7 +233,7 @@ A máquina continua rodando com a aba escondida: dá para deixar um teste demora
 ## Rodar no Linux
 
 Os fontes são os mesmos do DOS, e os arquivos de dados também: uma base criada num abre no outro.
-Precisa do Free Pascal (testado com o 3.2.2) e de um terminal em UTF-8 com pelo menos 80 × 25.
+Precisa do Free Pascal (testado com o 3.2.2) e de um terminal com pelo menos 80 × 25.
 
 ```bash
 sudo apt install fp-compiler
@@ -263,8 +263,9 @@ linux/lojinha/semeia dados/vendas2.csv 202611
 nomes em maiúsculas, e ponha em `Pagina` o mesmo valor do DOS.
 
 **Página de código:** os cadastros são gravados com um byte por letra, na página de `Pagina`; o
-programa converte de e para o UTF-8 do terminal. Aceita 437, 850, 860 e 1252, e já vem com 850, a
-única em que a busca ignora acentos. Quem mudar com a base cheia deve rodar a Manutenção, porque a
+programa converte de e para a codificação do terminal, que fica em `Terminal`: `UTF-8`, se nada for
+dito. As duas linhas aceitam 437, 850, 860, 1252, 28591 (ISO-8859-1) e 28605 (ISO-8859-15).
+`Pagina` já vem com 850, a única em que a busca ignora acentos. Quem mudar com a base cheia deve rodar a Manutenção, porque a
 ordem dos índices muda; os acentos já gravados não são convertidos.
 
 **Teclas:** as mesmas. Se o seu terminal usa F10 para o menu dele, Ctrl+S faz o papel de F10.

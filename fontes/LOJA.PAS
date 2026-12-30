@@ -70,6 +70,11 @@ begin
   Pasta := ComBarra(Pasta);
   Pagina := Cfg.Numero('Pagina', 437, 0, 65535);
 {$IFDEF FPC}
+  if not UsaTerminal(Cfg.Texto('Terminal', 'UTF-8')) then
+  begin
+    WriteLn('Confira a linha Terminal= em ', Cfg.Arquivo);
+    Halt(1);
+  end;
   if not UsaPagina(Pagina) then
   begin
     WriteLn('Pagina de codigo desconhecida: ', Pagina);

@@ -3,8 +3,8 @@ unit Crt;
   duas diferencas:
 
     - o programa trabalha com um byte por letra, na pagina de codigo escolhida
-      em UsaPagina, como no DOS; a conversao de e para o UTF-8 do terminal e
-      feita aqui, com as tabelas do Free Pascal;
+      em UsaPagina, como no DOS; a conversao de e para a codificacao do
+      terminal, em geral UTF-8, e feita aqui, com as tabelas do Free Pascal;
     - a tela, 80 x 25, fica guardada em Tela, para os testes poderem conferir.
       No DOS eles leem a memoria de video.
 
@@ -56,15 +56,18 @@ procedure TextBackground(Cor: Byte);
 function ReadKey: Char;
 procedure FormaCursor(Bloco: Boolean);
 
-{ 437 (a do comeco), 850, 860 ou 1252. False se for outra: nada muda }
+{ Pagina de codigo do programa: 437 (a do comeco), 850, 860, 1252, 28591
+  (ISO-8859-1) ou 28605 (ISO-8859-15). False se for outra: nada muda }
 function UsaPagina(N: Word): Boolean;
+{ Codificacao do terminal: 'UTF-8' (a do comeco) ou um dos numeros acima }
+function UsaTerminal(S: string): Boolean;
 
 implementation
 
-uses BaseUnix, Unix, TermIO, Dos, CharSet, CP437, CP850, CP860, CP1252;
+uses BaseUnix, Unix, TermIO, Dos, CharSet, CP437, CP850, CP860, CP1252, CP8859_1,
+  CP8859_15;
 
 var
-  Unicode: array[128..255] of Word;           { da pagina em uso }
   Mostrada: TTela;                  { o que o terminal ja tem }
   X0, Y0: Integer;                  { cursor }
   TelaCheia, Terminal: Boolean;
@@ -73,17 +76,62 @@ var
   Guardada: Char;                   { segunda parte de uma tecla; #255 = nada }
   SaidaAnterior: Pointer;
 
-function UsaPagina(N: Word): Boolean;
+type
+  TTabela = array[128..255] of Word;          { em Unicode; 0 = nao usado }
+
+var
+  Dentro, Fora: TTabela;            { do programa e do terminal }
+  Utf8: Boolean;                    { o terminal; Fora nao vale }
+
+function LeTabela(N: Word; var T: TTabela): Boolean;
 var
   M: PUnicodeMap;
   i: Integer;
 begin
   M := GetMap(N);
-  UsaPagina := M <> nil;
+  LeTabela := M <> nil;
   if M = nil then Exit;
   for i := 128 to 255 do
-    if M^.Map[i].Flag = umf_unused then Unicode[i] := Ord('?')
-    else Unicode[i] := M^.Map[i].Unicode;
+    if M^.Map[i].Flag = umf_unused then T[i] := 0
+    else T[i] := M^.Map[i].Unicode;
+end;
+
+function UsaPagina(N: Word): Boolean;
+begin
+  UsaPagina := LeTabela(N, Dentro);
+end;
+
+function UsaTerminal(S: string): Boolean;
+var
+  N: Word;
+  Erro: Integer;
+  i: Integer;
+begin
+  for i := 1 to Length(S) do S[i] := UpCase(S[i]);
+  UsaTerminal := True;
+  if (S = 'UTF-8') or (S = 'UTF8') then Utf8 := True
+  else
+  begin
+    Val(S, N, Erro);
+    if Erro <> 0 then UsaTerminal := False
+    else if LeTabela(N, Fora) then Utf8 := False
+    else UsaTerminal := False;
+  end;
+end;
+
+{ Posicao de U na tabela; #0 = la nao existe }
+function Procura(var T: TTabela; U: LongInt): Char;
+var
+  i: Integer;
+begin
+  Procura := #0;
+  if U < 128 then Exit;
+  for i := 128 to 255 do
+    if T[i] = U then
+    begin
+      Procura := Chr(i);
+      Exit;
+    end;
 end;
 
 { ---------------- saida ---------------- }
@@ -103,19 +151,21 @@ begin
   end;
 end;
 
-function EmUtf8(C: Char): string;
+function ProTerminal(C: Char): string;
 var
   U: Word;
 begin
   if C < #128 then
   begin
-    if C < ' ' then EmUtf8 := ' ' else EmUtf8 := C;
+    if C < ' ' then ProTerminal := ' ' else ProTerminal := C;
     Exit;
   end;
-  U := Unicode[Ord(C)];
-  if U < $80 then EmUtf8 := Chr(U)
-  else if U < $800 then EmUtf8 := Chr($C0 or (U shr 6)) + Chr($80 or (U and 63))
-  else EmUtf8 := Chr($E0 or (U shr 12)) + Chr($80 or ((U shr 6) and 63))
+  U := Dentro[Ord(C)];
+  if not Utf8 then C := Procura(Fora, U);
+  if (U = 0) or (C = #0) then ProTerminal := '?'
+  else if not Utf8 then ProTerminal := C
+  else if U < $800 then ProTerminal := Chr($C0 or (U shr 6)) + Chr($80 or (U and 63))
+  else ProTerminal := Chr($E0 or (U shr 12)) + Chr($80 or ((U shr 6) and 63))
     + Chr($80 or (U and 63));
 end;
 
@@ -161,7 +211,7 @@ begin
           Cor := Tela[Y, X].Cor;
           Manda(CorAnsi(Cor));
         end;
-        Manda(EmUtf8(Tela[Y, X].C));
+        Manda(ProTerminal(Tela[Y, X].C));
         Mostrada[Y, X] := Tela[Y, X];
         UltX := X;
         UltY := Y;
@@ -217,7 +267,7 @@ begin
   begin
     C := F.BufPtr^[i];
     if not TelaCheia then
-      if C in [#7, #8, #10, #13] then Manda(C) else Manda(EmUtf8(C));
+      if C in [#7, #8, #10, #13] then Manda(C) else Manda(ProTerminal(C));
     { no Linux, WriteLn so manda #10 }
     if C = #10 then X0 := 1;
     PoeLetra(C);
@@ -344,13 +394,19 @@ begin
   else Especial := #0;
 end;
 
-{ Caractere em UTF-8 que comeca com C, na pagina em uso; #0 = la nao existe }
-function DeUtf8(C: Char): Char;
+{ Caractere do terminal que comeca com C, na pagina do programa; #0 = la nao
+  existe }
+function DoTerminal(C: Char): Char;
 var
   U: LongInt;
   N, i: Integer;
 begin
-  DeUtf8 := #0;
+  DoTerminal := #0;
+  if not Utf8 then
+  begin
+    DoTerminal := Procura(Dentro, Fora[Ord(C)]);
+    Exit;
+  end;
   if C < #$C0 then Exit;
   if C < #$E0 then
   begin
@@ -368,8 +424,7 @@ begin
     N := 3;
   end;
   for i := 1 to N do U := U shl 6 or (Ord(LeByte) and 63);
-  for i := 128 to 255 do
-    if Unicode[i] = U then DeUtf8 := Chr(i);
+  DoTerminal := Procura(Dentro, U);
 end;
 
 function ReadKey: Char;
@@ -408,7 +463,7 @@ begin
     end
     else if C > #127 then
     begin
-      C := DeUtf8(C);
+      C := DoTerminal(C);
       if C <> #0 then Break;
     end;
   until (C <> #0) or (Guardada <> #255);
@@ -440,6 +495,7 @@ begin
   Guardada := #255;
   Terminal := IsATTY(1) = 1;
   if UsaPagina(437) then;
+  Utf8 := True;
   FillChar(Tela, SizeOf(Tela), 0);
   TextRec(Output).InOutFunc := @Escreve;
   TextRec(Output).FlushFunc := @Escreve;
