@@ -262,11 +262,27 @@ linux/lojinha/semeia dados/vendas2.csv 202611
 **Trazer a base do DOS:** copie os arquivos de `C:\LOJDADOS` para `linux/lojinha/lojdados`, com os
 nomes em maiúsculas, e ponha em `Pagina` o mesmo valor do DOS.
 
-**Página de código:** os cadastros são gravados com um byte por letra, na página de `Pagina`; o
-programa converte de e para a codificação do terminal, que fica em `Terminal`: `UTF-8`, se nada for
-dito. As duas linhas aceitam 437, 850, 860, 1252, 28591 (ISO-8859-1) e 28605 (ISO-8859-15).
-`Pagina` já vem com 850, a única em que a busca ignora acentos. Quem mudar com a base cheia deve rodar a Manutenção, porque a
-ordem dos índices muda; os acentos já gravados não são convertidos.
+**Configuração**, em `linux/lojinha/LOJINHA.CFG`. Compilar de novo não mexe nela:
+
+| Linha | O que é |
+|---|---|
+| `Dados` | Pasta dos cadastros; sem ela, `lojdados`, ao lado do programa |
+| `Pagina` | Página de código em que os cadastros são gravados, um byte por letra. Vem com 850, a única em que a busca ignora acentos |
+| `Terminal` | Codificação do seu terminal: `UTF-8`, que é o padrão, ou um número |
+| `CacheClientes`, `CacheProdutos` | Como no DOS |
+
+`Pagina` e `Terminal` aceitam 437, 850, 860, 1252, 28591 (ISO-8859-1) e 28605 (ISO-8859-15); o
+programa converte de uma para a outra. Quem mudar `Pagina` com a base cheia deve rodar a Manutenção,
+porque a ordem dos índices muda; os acentos já gravados não são convertidos.
+
+**Ler os relatórios:** eles também saem na página de `Pagina`. Num terminal em UTF-8:
+
+```bash
+iconv -f CP850 -t UTF-8 linux/lojinha/lojdados/FC202610.TXT | less
+```
+
+**Cuidado:** `linux/lojinha` está no `.gitignore`, com os cadastros dentro. Um `git clean -X` apaga
+tudo. Para uma base que importa, aponte `Dados` para outra pasta.
 
 **Teclas:** as mesmas. Se o seu terminal usa F10 para o menu dele, Ctrl+S faz o papel de F10.
 
