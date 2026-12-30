@@ -31,10 +31,10 @@ Cada etapa termina com testes que rodam sozinhos e gravam o resultado em texto.
   - [x] Total por dia em tempo real
   - [x] Tela de venda
   - [x] Semeadura da base a partir de CSV
-- [ ] Relatórios
+- [x] Relatórios
   - [x] Vendas por dia
-  - [ ] Por produto e por cliente
-  - [ ] Fechamento do mês
+  - [x] Faturamento por produto e por cliente
+  - [ ] Fechamento do mês (opcional: só faria falta para somar muitos meses)
 - [ ] Portar para Free Pascal
   - [ ] Windows
   - [ ] Linux
@@ -333,5 +333,9 @@ for preciso, e o modo `-Mtp`.
   pasta dos dados. `TRelatorio` cuida do arquivo; a subclasse dá sigla, título e linhas.
 - `VD`, vendas por dia: percorre a faixa do mês na B+Tree de `DIAS`; não lê as vendas.
 - Mês sem vendas não gera arquivo; erro no meio apaga o que ficou.
-- Previstos, por mês: faturamento por produto e por cliente, ordenados pelo total em dinheiro.
+- `FP` e `FC`, faturamento por produto e por cliente, do maior total para o menor: o mesmo programa
+  com outra chave. Lê o arquivo do mês em sequência, agrega (`TAgregacao`), e a saída alimenta a
+  ordenação (`TOrdenacao`). Metade da memória livre para cada uma; o que não cabe vai para o disco.
+- O nome no relatório é o da última venda do mês. Quantas vendas o cliente fez = quantos itens 1.
+- Medido na lojinha, com 10.000 itens: 15,2 s cada (1.899 produtos; 1.724 clientes).
 - No menu, 6 em diante são relatórios, e a manutenção foi para o 9.

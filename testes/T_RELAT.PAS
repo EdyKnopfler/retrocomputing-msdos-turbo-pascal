@@ -3,7 +3,8 @@ program T_Relat;
   C:\T_REL. }
 {$I-}
 
-uses Crt, Testes, Roteiro, Tabela, Vendas, Relator, TelaRel;
+uses Crt, Testes, Roteiro, Tabela, Clientes, Produtos, Vendas, Relator,
+  TelaRel;
 
 const
   Pasta = 'C:\T_REL\';
@@ -18,6 +19,8 @@ var
   Rel: TRelogioFixo;
   Dias: TDias;
   PorDia: TVendasPorDia;
+  Prod: TPorProduto;
+  Cli: TPorCliente;
   Tela: TTelaRelatorio;
 
 procedure TRelogioFixo.Le(var D: TData; var H: THora);
@@ -39,6 +42,9 @@ procedure ApagaTudo;
 begin
   Apaga('DIAS.DAT');
   Apaga('DIAS.IDX');
+  Apaga('V202610.DAT');
+  Apaga('FP202610.TXT');
+  Apaga('FC202610.TXT');
   Apaga('VD202610.TXT');
   Apaga('VD202611.TXT');
   Apaga('VD202612.TXT');
@@ -153,6 +159,132 @@ begin
   ClrScr;
   Encerra;
 end;
+{ Uma venda direto no arquivo do mes }
+procedure PoeVenda(var F: file; ACpf: TCpf; Nome: string; Itens: string);
+var
+  R: TItemVenda;
+  i: Integer;
+begin
+  { cada letra de Itens e um produto; A custa 1 real, B 2... }
+  for i := 1 to Length(Itens) do
+  begin
+    FillChar(R, SizeOf(R), 0);
+    R.Item := i;
+    R.DeItens := Length(Itens);
+    R.Cpf := ACpf;
+    R.Cliente := Nome;
+    FillChar(R.Barras, SizeOf(R.Barras), '0');
+    R.Barras[13] := Itens[i];
+    R.Descricao := 'Produto ' + Itens[i];
+    R.Qtd := 1500;
+    R.Total := (Ord(Itens[i]) - 64) * 100;
+    BlockWrite(F, R, 1);
+  end;
+end;
+
+procedure ConfereLinhas(Nome: string; De: Integer; Certo: string);
+var
+  F: Text;
+  S, T: string;
+  i: Integer;
+begin
+  Assign(F, Pasta + Nome);
+  Reset(F);
+  for i := 1 to De - 1 do ReadLn(F, S);
+  T := '';
+  ReadLn(F, S);
+  while S <> '' do                  { ate a linha em branco antes do TOTAL }
+  begin
+    T := T + S + '|';
+    ReadLn(F, S);
+  end;
+  Close(F);
+  ConfereInt('leu', 0, IOResult);
+  ConfereTxt('linhas', Certo, T);
+end;
+
+procedure Faturamento;
+var
+  F: file;
+  Livre: LongInt;
+begin
+  Abre;
+  Assign(F, Pasta + 'V202610.DAT');
+  Rewrite(F, SizeOf(TItemVenda));
+  PoeVenda(F, '00000000191', 'Ana', 'AB');
+  PoeVenda(F, '00000000000', 'Consumidor', 'C');
+  PoeVenda(F, '00000000272', 'Bia', 'A');
+  PoeVenda(F, '00000000191', 'Ana Lima', 'A');       { mudou de nome }
+  Close(F);
+  Prod.Inicia(Pasta);
+  Cli.Inicia(Pasta);
+  Livre := MemAvail;
+  Confere('por produto', Prod.Gera('202610'));
+  ConfereInt('grupos', 3, Prod.Linhas);
+  ConfereInt('vendas', 4, Prod.Vendas);
+  ConfereInt('total', 800, Prod.Total);
+  { A e C empatam em 3 reais: ordem de codigo }
+  ConfereLinhas('FP202610.TXT', 4,
+    '    1  000000000000A   Produto A                          4,500          3,00|' +
+    '    2  000000000000C   Produto C                          1,500          3,00|' +
+    '    3  000000000000B   Produto B                          1,500          2,00|');
+  Confere('por cliente', Cli.Gera('202610'));
+  ConfereLinhas('FC202610.TXT', 4,
+    '    1  000.000.001-91  Ana Lima                               2          4,00|' +
+    '    2                  Consumidor                             1          3,00|' +
+    '    3  000.000.002-72  Bia                                    1          1,00|');
+  Confere('mes sem vendas', not Cli.Gera('202611'));
+  ConfereInt('nem e erro', 0, Cli.Erro);
+  ConfereInt('devolveu a memoria', Livre, MemAvail);
+  Encerra;
+end;
+
+{ 600 clientes, com e sem memoria: o arquivo tem que ser igual }
+procedure PoucaMemoria;
+var
+  F: file;
+  A, B: Text;
+  S, T: string;
+  i: Integer;
+  C: string[11];
+  Cpf: TCpf;
+  Iguais: Boolean;
+begin
+  Abre;
+  Assign(F, Pasta + 'V202610.DAT');
+  Rewrite(F, SizeOf(TItemVenda));
+  for i := 1 to 1200 do
+  begin
+    C := ComZeros(LongInt(i) * 377 mod 601, 11);
+    Move(C[1], Cpf, 11);
+    PoeVenda(F, Cpf, 'Cliente ' + C, Chr(65 + LongInt(i) * 7 mod 26));
+  end;
+  Close(F);
+  Cli.Inicia(Pasta);
+  Confere('com folga', Cli.Gera('202610'));
+  ConfereInt('sem disco', 0, Cli.Grupos.QtdBlocos);
+  ConfereInt('grupos', 601, Cli.Linhas);
+  Assign(A, Cli.Arquivo);
+  Rename(A, Pasta + 'VD202610.TXT');
+  Cli.Memoria := 12000;
+  Confere('com 12000 bytes', Cli.Gera('202610'));
+  Confere('passou pelo disco', Cli.Grupos.Passadas > 0);
+  Reset(A);
+  Assign(B, Cli.Arquivo);
+  Reset(B);
+  Iguais := True;
+  while not Eof(A) do
+  begin
+    ReadLn(A, S);
+    ReadLn(B, T);
+    if S <> T then Iguais := False;
+  end;
+  Confere('iguais', Iguais and Eof(B));
+  Close(A);
+  Close(B);
+  ConfereInt('leu', 0, IOResult);
+  Encerra;
+end;
 {$F-}
 
 begin
@@ -160,5 +292,7 @@ begin
   Caso('conteudo', Conteudo);
   Caso('mes sem vendas e erro', SemVendas);
   Caso('na tela', NaTelaDele);
+  Caso('faturamento', Faturamento);
+  Caso('pouca memoria', PoucaMemoria);
   Fim;
 end.

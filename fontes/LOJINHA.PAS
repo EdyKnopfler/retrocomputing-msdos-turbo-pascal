@@ -16,7 +16,9 @@ var
   Relogio: TRelogio;
   TelaVenda: TTelaVenda;
   PorDia: TVendasPorDia;
-  TelaPorDia: TTelaRelatorio;
+  PorProduto: TPorProduto;
+  PorCliente: TPorCliente;
+  TelaPorDia, TelaPorProduto, TelaPorCliente: TTelaRelatorio;
   Opcao: Char;
   T: Word;
 
@@ -70,12 +72,14 @@ begin
   WriteLn('  3. Buscar cliente');
   WriteLn('  4. Buscar produto');
   WriteLn('  5. Venda');
-  WriteLn('  6. Relatorio de vendas por dia');
+  WriteLn('  6. Relatorio: vendas por dia');
+  WriteLn('  7. Relatorio: faturamento por produto');
+  WriteLn('  8. Relatorio: faturamento por cliente');
   WriteLn('  9. Manutencao');
   WriteLn('  0. Sair');
   GotoXY(2, 25);
   Write('Cadastros em ', L.Pasta);
-  GotoXY(1, 12);
+  GotoXY(1, 14);
   WriteLn;
   TextColor(Yellow);
   AvisaSe(L.Clientes, 'Clientes');
@@ -105,12 +109,16 @@ begin
   TelaVenda.Inicia(@Teclas, @L.Clientes, @L.Produtos, @L.Vendas, @BuscaPro);
   PorDia.Inicia(L.Pasta, @L.Dias);
   TelaPorDia.Inicia(@Teclas, @PorDia, @Relogio);
+  PorProduto.Inicia(L.Pasta);
+  TelaPorProduto.Inicia(@Teclas, @PorProduto, @Relogio);
+  PorCliente.Inicia(L.Pasta);
+  TelaPorCliente.Inicia(@Teclas, @PorCliente, @Relogio);
   repeat
     Menu;
     repeat
       T := Teclas.Le;
       if T < 256 then Opcao := Chr(T) else Opcao := #0;
-    until Opcao in ['0'..'6', '9'];
+    until Opcao in ['0'..'9'];
     case Opcao of
       '1': TelaCli.Executa;
       '2': TelaPro.Executa;
@@ -118,6 +126,8 @@ begin
       '4': BuscaPro.Executa;
       '5': TelaVenda.Executa;
       '6': TelaPorDia.Executa;
+      '7': TelaPorProduto.Executa;
+      '8': TelaPorCliente.Executa;
       '9': Manutencao;
     end;
   until Opcao = '0';

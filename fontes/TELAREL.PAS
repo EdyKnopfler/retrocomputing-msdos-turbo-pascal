@@ -38,6 +38,7 @@ var
   D: TData;
   H: THora;
   Aviso: string[78];
+  T: LongInt;
   S: string[12];
 begin
   Relogio^.Le(D, H);
@@ -53,6 +54,8 @@ begin
     GotoXY(1, LinhaCodigo + 3);
     ClrEol;
     if Mes.Texto = '' then Mes.Texto := Copy(D, 5, 2) + Copy(D, 1, 4);
+    T := MemL[$40:$6C];
+    Form.Mensagem('Gerando...');
     if (Length(Mes.Texto) < 6) or (Copy(Mes.Texto, 1, 2) < '01')
       or (Copy(Mes.Texto, 1, 2) > '12') then
       Aviso := 'Mes invalido. Exemplo: 10/2026'
@@ -63,7 +66,8 @@ begin
       Write(Mes.Visivel, ': ', S, ' venda(s), ', Centavos(Rel^.Total));
       GotoXY(2, LinhaCodigo + 3);
       Write('Arquivo: ', Rel^.Arquivo);
-      Aviso := 'Relatorio gerado';
+      Str((MemL[$40:$6C] - T) / 18.2065: 0: 1, S);
+      Aviso := 'Relatorio gerado em ' + S + ' s';
     end
     else if Rel^.Erro = 0 then Aviso := 'Nenhuma venda nesse mes'
     else Aviso := TextoErro(Rel^.Erro);

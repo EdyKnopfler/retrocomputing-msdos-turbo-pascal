@@ -10,10 +10,9 @@ páginas, ordenação externa e agregação, tudo feito aqui.
 [retrocomputing-qbasic](https://github.com/EdyKnopfler/retrocomputing-qbasic). As decisões de
 projeto e o andamento estão em [DECISOES.md](DECISOES.md).
 
-**Pronto:** cadastros de clientes e produtos, busca por nome, vendas com total do dia, relatório de
-vendas por dia, manutenção (compactar e reindexar).
-**Falta:** relatórios por produto e por cliente e, depois, portar para Free Pascal. A lista completa está nos
-[passos](DECISOES.md#passos).
+**Pronto:** cadastros de clientes e produtos, busca por nome, vendas com total do dia, relatórios
+(vendas por dia, faturamento por produto e por cliente), manutenção (compactar e reindexar).
+**Ideia para depois:** portar para Free Pascal. A lista completa está nos [passos](DECISOES.md#passos).
 
 ## O que você precisa
 
@@ -129,8 +128,15 @@ Já os disquetes não são salvos: o que for gravado neles só fica se você bai
 - **Buscas:** digite o começo do nome e tecle Enter. Escolha na lista e o cadastro abre.
 - **Venda:** CPF, ou só Enter para consumidor; código, ou F2 para buscar pelo nome; quantidade, ou só
   Enter para 1. Seta para cima entra nos itens, e Del tira um. F10 fecha a venda.
-- **Relatório de vendas por dia:** digite o mês, como `102026`, ou só Enter para o atual. Sai em
-  arquivo texto, na pasta dos dados: `VD202610.TXT`. Para ler: `type c:\lojdados\vd202610.txt | more`.
+- **Relatórios:** digite o mês, como `102026`, ou só Enter para o atual. Saem em arquivo texto, na
+  pasta dos dados. Para ler: `type c:\lojdados\fp202610.txt | more`.
+
+  | Arquivo | Relatório |
+  |---|---|
+  | `VD202610.TXT` | Vendas por dia |
+  | `FP202610.TXT` | Faturamento por produto, do maior para o menor |
+  | `FC202610.TXT` | Faturamento por cliente, do maior para o menor |
+
 - **Manutenção:** retira os excluídos e refaz os índices.
 
 A configuração fica em `C:\LOJINHA\LOJINHA.CFG`:
