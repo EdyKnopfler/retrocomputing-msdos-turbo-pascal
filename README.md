@@ -260,8 +260,12 @@ linux/lojinha/semeia dados/vendas2.csv 202611
 ```
 
 **Trazer a base do DOS:** copie os arquivos de `C:\LOJDADOS` para `linux/lojinha/lojdados`, com os
-nomes em maiúsculas. No Linux a configuração já vem com `Pagina=850`. Se no DOS era 437, rode a
-Manutenção uma vez: a ordem alfabética dos índices muda.
+nomes em maiúsculas, e ponha em `Pagina` o mesmo valor do DOS.
+
+**Página de código:** os cadastros são gravados com um byte por letra, na página de `Pagina`; o
+programa converte de e para o UTF-8 do terminal. Aceita 437, 850, 860 e 1252, e já vem com 850, a
+única em que a busca ignora acentos. Quem mudar com a base cheia deve rodar a Manutenção, porque a
+ordem dos índices muda; os acentos já gravados não são convertidos.
 
 **Teclas:** as mesmas. Se o seu terminal usa F10 para o menu dele, Ctrl+S faz o papel de F10.
 

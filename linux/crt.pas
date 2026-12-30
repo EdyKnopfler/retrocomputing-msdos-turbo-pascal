@@ -2,8 +2,9 @@ unit Crt;
 { No lugar da unit Crt do Free Pascal, no Linux. So o que a lojinha usa, e com
   duas diferencas:
 
-    - o programa trabalha com um byte por letra, na pagina 850, como no DOS; a
-      conversao de e para o UTF-8 do terminal e feita aqui;
+    - o programa trabalha com um byte por letra, na pagina de codigo escolhida
+      em UsaPagina, como no DOS; a conversao de e para o UTF-8 do terminal e
+      feita aqui, com as tabelas do Free Pascal;
     - a tela, 80 x 25, fica guardada em Tela, para os testes poderem conferir.
       No DOS eles leem a memoria de video.
 
@@ -55,30 +56,15 @@ procedure TextBackground(Cor: Byte);
 function ReadKey: Char;
 procedure FormaCursor(Bloco: Boolean);
 
+{ 437 (a do comeco), 850, 860 ou 1252. False se for outra: nada muda }
+function UsaPagina(N: Word): Boolean;
+
 implementation
 
-uses BaseUnix, Unix, TermIO, Dos;
-
-const
-  Unicode: array[128..255] of Word = (
-    $00C7, $00FC, $00E9, $00E2, $00E4, $00E0, $00E5, $00E7,
-    $00EA, $00EB, $00E8, $00EF, $00EE, $00EC, $00C4, $00C5,
-    $00C9, $00E6, $00C6, $00F4, $00F6, $00F2, $00FB, $00F9,
-    $00FF, $00D6, $00DC, $00F8, $00A3, $00D8, $00D7, $0192,
-    $00E1, $00ED, $00F3, $00FA, $00F1, $00D1, $00AA, $00BA,
-    $00BF, $00AE, $00AC, $00BD, $00BC, $00A1, $00AB, $00BB,
-    $2591, $2592, $2593, $2502, $2524, $00C1, $00C2, $00C0,
-    $00A9, $2563, $2551, $2557, $255D, $00A2, $00A5, $2510,
-    $2514, $2534, $252C, $251C, $2500, $253C, $00E3, $00C3,
-    $255A, $2554, $2569, $2566, $2560, $2550, $256C, $00A4,
-    $00F0, $00D0, $00CA, $00CB, $00C8, $0131, $00CD, $00CE,
-    $00CF, $2518, $250C, $2588, $2584, $00A6, $00CC, $2580,
-    $00D3, $00DF, $00D4, $00D2, $00F5, $00D5, $00B5, $00FE,
-    $00DE, $00DA, $00DB, $00D9, $00FD, $00DD, $00AF, $00B4,
-    $00AD, $00B1, $2017, $00BE, $00B6, $00A7, $00F7, $00B8,
-    $00B0, $00A8, $00B7, $00B9, $00B3, $00B2, $25A0, $00A0);
+uses BaseUnix, Unix, TermIO, Dos, CharSet, CP437, CP850, CP860, CP1252;
 
 var
+  Unicode: array[128..255] of Word;           { da pagina em uso }
   Mostrada: TTela;                  { o que o terminal ja tem }
   X0, Y0: Integer;                  { cursor }
   TelaCheia, Terminal: Boolean;
@@ -86,6 +72,19 @@ var
   Cru: Boolean;
   Guardada: Char;                   { segunda parte de uma tecla; #255 = nada }
   SaidaAnterior: Pointer;
+
+function UsaPagina(N: Word): Boolean;
+var
+  M: PUnicodeMap;
+  i: Integer;
+begin
+  M := GetMap(N);
+  UsaPagina := M <> nil;
+  if M = nil then Exit;
+  for i := 128 to 255 do
+    if M^.Map[i].Flag = umf_unused then Unicode[i] := Ord('?')
+    else Unicode[i] := M^.Map[i].Unicode;
+end;
 
 { ---------------- saida ---------------- }
 
@@ -114,7 +113,8 @@ begin
     Exit;
   end;
   U := Unicode[Ord(C)];
-  if U < $800 then EmUtf8 := Chr($C0 or (U shr 6)) + Chr($80 or (U and 63))
+  if U < $80 then EmUtf8 := Chr(U)
+  else if U < $800 then EmUtf8 := Chr($C0 or (U shr 6)) + Chr($80 or (U and 63))
   else EmUtf8 := Chr($E0 or (U shr 12)) + Chr($80 or ((U shr 6) and 63))
     + Chr($80 or (U and 63));
 end;
@@ -344,7 +344,7 @@ begin
   else Especial := #0;
 end;
 
-{ Caractere em UTF-8 que comeca com C, na pagina 850; #0 = la nao existe }
+{ Caractere em UTF-8 que comeca com C, na pagina em uso; #0 = la nao existe }
 function DeUtf8(C: Char): Char;
 var
   U: LongInt;
@@ -439,6 +439,7 @@ begin
   Cru := False;
   Guardada := #255;
   Terminal := IsATTY(1) = 1;
+  if UsaPagina(437) then;
   FillChar(Tela, SizeOf(Tela), 0);
   TextRec(Output).InOutFunc := @Escreve;
   TextRec(Output).FlushFunc := @Escreve;

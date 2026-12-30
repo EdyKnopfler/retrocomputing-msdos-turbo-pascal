@@ -69,6 +69,14 @@ begin
   PreparaPasta;
   Pasta := ComBarra(Pasta);
   Pagina := Cfg.Numero('Pagina', 437, 0, 65535);
+{$IFDEF FPC}
+  if not UsaPagina(Pagina) then
+  begin
+    WriteLn('Pagina de codigo desconhecida: ', Pagina);
+    WriteLn('Confira a linha Pagina= em ', Cfg.Arquivo);
+    Halt(1);
+  end;
+{$ENDIF}
   Texto.ParaPagina(Pagina);
   Clientes.Inicia(Pasta, Cfg.Numero('CacheClientes', 32, 8, 16000), @Texto);
   Produtos.Inicia(Pasta, Cfg.Numero('CacheProdutos', 32, 8, 16000), @Texto);

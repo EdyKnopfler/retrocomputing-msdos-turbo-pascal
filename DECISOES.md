@@ -278,7 +278,9 @@ principalmente mover registros e calcular posições.
 - `MAQUINA.PAS` junta o que depende do sistema: relógio, barra dos caminhos, memória livre. Sem
   `MemAvail` no Free Pascal, a memória é um limite nosso: 32 MB, ou 450.000 bytes nos testes, para
   os casos de pouca memória continuarem valendo.
-- `linux/crt.pas` substitui a `Crt` do Free Pascal: traduz a página 850 para UTF-8 e guarda a tela
+- A página de código é a de `Pagina`, como no DOS; o terminal é sempre UTF-8. A conversão usa as
+  tabelas que vêm com o Free Pascal (unit `charset`). Aceita 437, 850, 860 e 1252.
+- `linux/crt.pas` substitui a `Crt` do Free Pascal: faz essa conversão e guarda a tela
   80 × 25 num vetor, que os testes conferem no lugar da memória de vídeo.
 - `DISCO.PAS` usa `fsync`.
 - Prova: semear os dois meses no Linux gera os mesmos 10 arquivos que o 286, byte a byte. Abrindo a
