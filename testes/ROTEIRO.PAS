@@ -15,6 +15,7 @@ type
     Acabou: Boolean;                { faltou tecla: o formulario nao saiu }
     procedure Digita(S: string);
     function Le: Word; virtual;
+    function Certo: Boolean;        { nem faltou nem sobrou tecla }
   end;
 
 { O que esta na tela, a partir da coluna X da linha Y }
@@ -65,6 +66,11 @@ begin
     'V': Le := TcPgDn;
   end;
   Inc(Pos, 2);
+end;
+
+function TRoteiro.Certo: Boolean;
+begin
+  Certo := not Acabou and (Pos = Length(Texto));
 end;
 
 function NaTela(X, Y, N: Byte): string;

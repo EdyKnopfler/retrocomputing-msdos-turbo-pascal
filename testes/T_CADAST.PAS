@@ -65,14 +65,14 @@ procedure DigitaCli(S: string);
 begin
   Rot.Digita(S);
   Cli.Executa;
-  Confere('saiu com o roteiro', not Rot.Acabou);
+  Confere('saiu com o roteiro', Rot.Certo);
 end;
 
 procedure DigitaPro(S: string);
 begin
   Rot.Digita(S);
   Pro.Executa;
-  Confere('saiu com o roteiro', not Rot.Acabou);
+  Confere('saiu com o roteiro', Rot.Certo);
 end;
 
 function NomeDe(Cpf: TCpf): string;

@@ -44,7 +44,7 @@ function Roda(S: string): Boolean;
 begin
   Rot.Digita(S);
   Roda := F.Executa;
-  Confere('saiu com o roteiro', not Rot.Acabou);
+  Confere('saiu com o roteiro', Rot.Certo);
 end;
 
 {$F+}

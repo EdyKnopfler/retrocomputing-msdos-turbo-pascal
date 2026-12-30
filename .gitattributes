@@ -1,2 +1,3 @@
 *.PAS -text
 *.BAT -text
+*.csv -text

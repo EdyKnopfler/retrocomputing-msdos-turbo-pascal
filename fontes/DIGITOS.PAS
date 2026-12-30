@@ -4,6 +4,7 @@ unit Digitos;
 interface
 
 function CpfValido(S: string): Boolean;     { 11 digitos }
+function CpfCompleto(S: string): string;    { 9 digitos: poe os dois finais }
 function EanValido(S: string): Boolean;     { 13; EAN-8 com zeros a esquerda }
 
 implementation
@@ -18,19 +19,27 @@ begin
   TodosIguais := True;
 end;
 
-function CpfValido(S: string): Boolean;
+{ O verificador dos N primeiros }
+function DigitoCpf(var S: string; N: Integer): Char;
 var
-  N, i, Soma: Integer;
+  i, Soma: Integer;
+begin
+  Soma := 0;
+  for i := 1 to N do Inc(Soma, (Ord(S[i]) - 48) * (N + 2 - i));
+  DigitoCpf := Chr(48 + Soma * 10 mod 11 mod 10);
+end;
+
+function CpfCompleto(S: string): string;
+begin
+  S := S + DigitoCpf(S, 9);
+  CpfCompleto := S + DigitoCpf(S, 10);
+end;
+
+function CpfValido(S: string): Boolean;
 begin
   CpfValido := False;
   if (Length(S) <> 11) or TodosIguais(S) then Exit;
-  for N := 9 to 10 do               { confere o digito N + 1 }
-  begin
-    Soma := 0;
-    for i := 1 to N do Inc(Soma, (Ord(S[i]) - 48) * (N + 2 - i));
-    if Soma * 10 mod 11 mod 10 <> Ord(S[N + 1]) - 48 then Exit;
-  end;
-  CpfValido := True;
+  CpfValido := (S[10] = DigitoCpf(S, 9)) and (S[11] = DigitoCpf(S, 10));
 end;
 
 function EanValido(S: string): Boolean;

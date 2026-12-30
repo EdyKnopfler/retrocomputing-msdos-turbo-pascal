@@ -88,8 +88,8 @@ Gere o disquete no seu computador:
 ferramentas/disquete.sh lojinha.img fontes/*.PAS testes/* exemplos/*.PAS instala/*
 ```
 
-Ponha `lojinha.img` no drive B: e, no DOS, copie para o HD. No disquete não sobra espaço para
-compilar tudo.
+Ponha `lojinha.img` no drive B: e, no DOS, copie para o HD. É mais rápido e poupa o
+disquete, que gasta a cada leitura; e nele não sobra espaço para compilar tudo.
 
 ```bat
 md c:\build
@@ -139,6 +139,38 @@ A configuração fica em `C:\LOJINHA\LOJINHA.CFG`:
 | `Pagina` | Página de código do DOS; com 850, a busca ignora acentos |
 | `CacheClientes`, `CacheProdutos` | Páginas de memória para cada arquivo, no mínimo 8 |
 
+### Encher a base de dados
+
+O `SEMEIA` enche a base com dois meses de vendas, como se tivessem sido digitadas: cadastra clientes
+e produtos, registra cada venda e soma no dia. O `instala` já o põe em `C:\LOJINHA`.
+
+As vendas estão em `dados/`. Gere um disquete com elas:
+
+```bash
+ferramentas/disquete.sh vendas.img dados/*.csv
+```
+
+Ponha no drive B:, copie para o HD e rode uma vez para cada mês:
+
+```bat
+copy b:*.csv c:\build
+c:
+cd \build
+c:\lojinha\semeia vendas1.csv 202610
+c:\lojinha\semeia vendas2.csv 202611
+```
+
+Leva uns 9 minutos por mês, para cerca de 9.000 vendas, e dá para esconder a aba. No fim, o programa
+compara a soma do CSV com a dos dias.
+
+- O segundo parâmetro é o mês (`AAAAMM`), que precisa estar sem vendas. O que já existe em outros
+  meses e nos cadastros é mantido.
+- O CSV só traz nome do cliente, código do produto e valor. CPF, descrição e quantidade são
+  inventados; o valor de cada item é exatamente o do arquivo.
+- Se for interrompido, o mês fica pela metade. Para recomeçar, apague o arquivo do mês e os totais
+  (`del c:\lojdados\v202610.dat` e `del c:\lojdados\dias.*`), abra a lojinha, rode a Manutenção
+  se ela pedir, e semeie de novo.
+
 ### Rodar os testes
 
 Em `C:\BUILD`, `testa` compila e roda. Com um número, roda só aquele caso. O resultado fica também
@@ -160,12 +192,12 @@ testa t_bptree 5
 | `t_cadast` | Telas de cadastro |
 | `t_busca` | Lista e busca por nome |
 | `t_venda` | Vendas, total do dia, recuperação de queda e a tela |
+| `t_semeia` | Semeadura a partir de um CSV |
 
 ### Ver uma agregação de verdade
 
-O exemplo `RELAT` soma 10.000 vendas por produto. Os dados estão no projeto em QBasic
-([`vendas1.csv`](https://github.com/EdyKnopfler/retrocomputing-qbasic/blob/main/testes/vendas1.csv));
-leve o arquivo num disquete e copie para `C:\BUILD`:
+O exemplo `RELAT` soma por produto as 10.000 vendas de `vendas1.csv`, copiado como
+[acima](#encher-a-base-de-dados):
 
 ```bat
 testa relat vendas1.csv
@@ -202,6 +234,7 @@ estudo basta o mínimo de cada coisa: cadastro, recuperação, registro dos fato
 |---|---|
 | `fontes/` | As units e o programa `LOJINHA.PAS` |
 | `testes/`, `exemplos/` | Programas de teste e de demonstração |
+| `dados/` | Dois meses de vendas em CSV, para encher a base |
 | `instala/` | Instalador e configuração inicial |
 | `medicoes/` | Medições de velocidade que embasaram decisões |
 | `pagina/` | A página do 286 |

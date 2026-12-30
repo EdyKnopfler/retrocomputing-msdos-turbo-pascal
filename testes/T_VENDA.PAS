@@ -375,7 +375,7 @@ procedure Venda(S: string);
 begin
   Rot.Digita(S);
   Tela.Executa;
-  Confere('saiu com o roteiro', not Rot.Acabou);
+  Confere('saiu com o roteiro', Rot.Certo);
 end;
 
 procedure NaTelaDeVenda;

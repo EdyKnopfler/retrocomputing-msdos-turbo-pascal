@@ -72,7 +72,7 @@ procedure Digita(S: string);
 begin
   Rot.Digita(S);
   BCli.Executa;
-  Confere('saiu com o roteiro', not Rot.Acabou);
+  Confere('saiu com o roteiro', Rot.Certo);
 end;
 
 { Cada cliente com um CPF que termina em N }
@@ -242,7 +242,7 @@ begin
   ConfereTxt('linha', Esquerda('Leite', 52) + '      5,49', LPro.Linha[1]);
   Rot.Digita('lei{N}{N}e{B}{A}{A}5{G}{S}');
   BPro.Executa;
-  Confere('saiu com o roteiro', not Rot.Acabou);
+  Confere('saiu com o roteiro', Rot.Certo);
   Confere('acha', TabP.Acha('7891000100103', P));
   ConfereInt('preco novo', 550, P.Preco);
   Encerra;

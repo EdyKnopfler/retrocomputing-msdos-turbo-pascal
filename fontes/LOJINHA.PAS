@@ -2,54 +2,21 @@ program Lojinha;
 { Sistema de controle de lojinha. Configuracao em LOJINHA.CFG, na pasta do
   programa; os cadastros ficam na pasta indicada la. }
 
-uses Crt, Teclado, Collate, Tabela, Cadastro, Config, Lista, Busca, Clientes,
-  Produtos, Vendas, TelaVend;
+uses Crt, Teclado, Tabela, Cadastro, Lista, Busca, Clientes, Produtos, Vendas,
+  TelaVend, Loja;
 
 var
   Teclas: TTeclado;
-  Cfg: TConfig;
-  Dados: string;                    { pasta dos cadastros }
-  Texto: TCollate;
-  TabCli: TClientes;
-  TabPro: TProdutos;
+  L: TLoja;
   TelaCli: TCadClientes;
   TelaPro: TCadProdutos;
   ListaCli: TListaClientes;
   ListaPro: TListaProdutos;
   BuscaCli, BuscaPro: TBusca;
   Relogio: TRelogio;
-  Dias: TDias;
-  Registro: TVendas;
   TelaVenda: TTelaVenda;
   Opcao: Char;
   T: Word;
-
-{ Pergunta antes de criar: pode ser so um engano na configuracao }
-procedure PreparaPasta;
-begin
-  if PastaExiste(Dados) then Exit;
-  Write('A pasta dos cadastros, ', Dados, ', nao existe. Criar? (S/N) ');
-  if UpCase(Chr(Lo(Teclas.Le))) <> 'S' then
-  begin
-    WriteLn;
-    WriteLn('Confira a linha Dados= em ', Cfg.Arquivo);
-    Halt(1);
-  end;
-  WriteLn;
-  {$I-}
-  MkDir(Dados);
-  {$I+}
-  if IOResult = 0 then Exit;
-  WriteLn('Nao foi possivel criar ', Dados);
-  Halt(1);
-end;
-
-procedure Abre(var Tab: TTabela; Nome: string);
-begin
-  if Tab.Abre then Exit;
-  WriteLn('Nao foi possivel abrir ', Nome, '. ', TextoErro(Tab.Erro));
-  Halt(1);
-end;
 
 procedure AvisaSe(var Tab: TTabela; Nome: string);
 begin
@@ -76,11 +43,11 @@ begin
   if UpCase(Chr(Lo(Teclas.Le))) <> 'S' then Exit;
   WriteLn;
   WriteLn;
-  Compacta(TabCli, 'Clientes');
-  Compacta(TabPro, 'Produtos');
-  Compacta(Dias, 'Totais por dia');
-  if not Registro.Confere then
-    WriteLn('  Soma das vendas: ', TextoErro(Registro.Erro));
+  Compacta(L.Clientes, 'Clientes');
+  Compacta(L.Produtos, 'Produtos');
+  Compacta(L.Dias, 'Totais por dia');
+  if not L.Vendas.Confere then
+    WriteLn('  Soma das vendas: ', TextoErro(L.Vendas.Erro));
   WriteLn;
   Write('  Tecle algo para voltar ');
   if Teclas.Le = 0 then;
@@ -104,13 +71,13 @@ begin
   WriteLn('  6. Manutencao');
   WriteLn('  0. Sair');
   GotoXY(2, 25);
-  Write('Cadastros em ', Dados);
+  Write('Cadastros em ', L.Pasta);
   GotoXY(1, 11);
   WriteLn;
   TextColor(Yellow);
-  AvisaSe(TabCli, 'Clientes');
-  AvisaSe(TabPro, 'Produtos');
-  AvisaSe(Dias, 'Totais por dia');
+  AvisaSe(L.Clientes, 'Clientes');
+  AvisaSe(L.Produtos, 'Produtos');
+  AvisaSe(L.Dias, 'Totais por dia');
   TextColor(LightGray);
   WriteLn;
   Write('  Opcao: ');
@@ -119,32 +86,20 @@ end;
 begin
   CheckBreak := False;              { Ctrl-Break nao derruba o programa }
   Teclas.Inicia;
-  Cfg.Inicia(PastaDoPrograma + 'LOJINHA.CFG');
-  Dados := Cfg.Texto('Dados', 'C:\LOJDADOS');
-  PreparaPasta;
-  Dados := ComBarra(Dados);
-  Texto.ParaPagina(Cfg.Numero('Pagina', 437, 0, 65535));
-  TabCli.Inicia(Dados, Cfg.Numero('CacheClientes', 32, 8, 16000), @Texto);
-  TabPro.Inicia(Dados, Cfg.Numero('CacheProdutos', 32, 8, 16000), @Texto);
-  Abre(TabCli, 'clientes');
-  Abre(TabPro, 'produtos');
-  Dias.Inicia(Dados, 8);
-  Abre(Dias, 'totais por dia');
   Relogio.Inicia;
-  Registro.Inicia(Dados, @Dias, @Relogio);
-  if not Dias.PrecisaReindexar then
-    if not Registro.Confere then
-    begin
-      WriteLn('Vendas: ', TextoErro(Registro.Erro), '. Tecle algo para continuar');
-      if Teclas.Le = 0 then;
-    end;
-  TelaCli.Inicia(@Teclas, @TabCli);
-  TelaPro.Inicia(@Teclas, @TabPro);
-  ListaCli.Inicia(@Teclas, @TabCli);
-  ListaPro.Inicia(@Teclas, @TabPro);
+  L.Abre(@Relogio);
+  if L.Vendas.Erro <> 0 then
+  begin
+    WriteLn('Vendas: ', TextoErro(L.Vendas.Erro), '. Tecle algo para continuar');
+    if Teclas.Le = 0 then;
+  end;
+  TelaCli.Inicia(@Teclas, @L.Clientes);
+  TelaPro.Inicia(@Teclas, @L.Produtos);
+  ListaCli.Inicia(@Teclas, @L.Clientes);
+  ListaPro.Inicia(@Teclas, @L.Produtos);
   BuscaCli.Inicia(@ListaCli, @TelaCli, 'Buscar cliente');
   BuscaPro.Inicia(@ListaPro, @TelaPro, 'Buscar produto');
-  TelaVenda.Inicia(@Teclas, @TabCli, @TabPro, @Registro, @BuscaPro);
+  TelaVenda.Inicia(@Teclas, @L.Clientes, @L.Produtos, @L.Vendas, @BuscaPro);
   repeat
     Menu;
     repeat
@@ -161,8 +116,5 @@ begin
     end;
   until Opcao = '0';
   ClrScr;
-  if not Registro.Fecha then WriteLn('Vendas: ', TextoErro(Registro.Erro));
-  if not Dias.Fecha then WriteLn('Totais por dia: ', TextoErro(Dias.Erro));
-  if not TabCli.Fecha then WriteLn('Clientes: ', TextoErro(TabCli.Erro));
-  if not TabPro.Fecha then WriteLn('Produtos: ', TextoErro(TabPro.Erro));
+  L.Fecha;
 end.

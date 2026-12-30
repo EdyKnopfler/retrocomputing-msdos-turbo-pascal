@@ -30,6 +30,7 @@ Cada etapa termina com testes que rodam sozinhos e gravam o resultado em texto.
   - [x] Arquivo por mês, com recuperação de queda
   - [x] Total por dia em tempo real
   - [x] Tela de venda
+  - [x] Semeadura da base a partir de CSV
 - [ ] Relatórios
   - [ ] Por data
   - [ ] Por produto e por cliente
@@ -52,8 +53,8 @@ página do 286 (PCjs) e devolve disquete ou captura. O Claude também compila e
 testa sozinho com `ferramentas/roda.js`.
 - Entrega ao usuário: um disquete só, sempre `testes.img`, com tudo; cada um substitui o
   anterior. Junto, dizer quais testes rodar: o novo e os das units que mudaram.
-- O usuário copia o disquete para `C:\BUILD` e compila lá. Os CSVs de vendas já estão lá (foram
-  uma vez, em disquete próprio): não mandar mais nos discos de fontes.
+- O usuário copia o disquete para `C:\BUILD` e compila lá. Os CSVs de vendas (`dados/`) já estão lá
+  (foram uma vez, em disquete próprio): não mandar mais nos discos de fontes.
 
 ## Ambiente
 
@@ -249,7 +250,8 @@ principalmente mover registros e calcular posições.
 - A lógica de merge do `EXMRGSRT.BAS`, transcrita para Python e com a gravação
   completada, ordenou todos os casos testados, preservando empates. O `.BAS` não foi executado.
 - `BPTREE1.BAS` serve de base para inserção e split.
-- `testes/vendas.csv`: 20.848 linhas, em UTF-8 com acentos; converter antes de usar no DOS.
+- As vendas em CSV, em UTF-8 com acentos, estão agora em `dados/`, com CRLF; o `SEMEIA` converte os
+  nomes para a página de código.
 
 ## Armadilhas do Turbo Pascal
 
@@ -302,3 +304,17 @@ for preciso, e o modo `-Mtp`.
   `DIAS.*` faz refazer tudo a partir das vendas. Falha na soma não desfaz a venda: avisa.
 - Medido: venda de 5 itens com a soma do dia, 24 ms; refazer os dias, 10 ms por venda. Cada item
   ocupa 158 bytes. Até 200 itens por venda.
+
+## Semeadura (`fontes/SEMEAR.PAS` e `SEMEIA.PAS`, 2026-12-30)
+
+- Passa pelas mesmas rotinas do programa (`Insere`, `Registra`), sem atalho para arquivo: também é
+  um teste de carga. `LOJA.PAS` abre as tabelas para os dois programas.
+- As linhas se espalham pelos dias do mês, na ordem do arquivo. As do mesmo cliente no mesmo dia
+  formam uma venda. Cliente é achado pelo índice de nomes.
+- Valor do item = valor da linha, exato. Quantidade de 1 a 5, só quando divide o valor sem resto; o
+  preço de cada venda varia, como no CSV.
+- CPF sequencial com dígitos verificadores certos; descrição sai do código do produto.
+- Recusa mês que já tem vendas: rodar duas vezes não duplica.
+- Conferido fora do emulador: cada item gravado contra o CSV, e os dias contra a soma dos itens.
+- Medido: 10.000 itens em 8.960 vendas, 554 s com os cadastros vazios; 10.848 itens em 9.637
+  vendas, 527 s com eles cheios. Os dois meses ocupam 4 MB.
