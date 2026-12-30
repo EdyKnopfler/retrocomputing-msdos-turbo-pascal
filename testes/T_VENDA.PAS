@@ -472,6 +472,55 @@ begin
   Diz('total do mes, com 1 dia', 20);
   Encerra;
 end;
+{ O mesmo resultado, so que os itens saem em blocos e a soma, por dia }
+procedure EmLote;
+var
+  i: Integer;
+  D: TDia;
+  R: TItemVenda;
+  F: file;
+begin
+  Abre;
+  Rel.Data := '20261130';
+  Vende(1);                         { fora do lote }
+  Confere('comeca', Reg.ComecaLote);
+  for i := 1 to 3 do Vende(2);
+  Rel.Data := '20261201';           { outro mes }
+  Vende(150);
+  Vende(100);                       { nao cabe junto: grava antes }
+  ConfereTxt('o mes anterior ja somou', '4:700', Dia('20261130'));
+  ConfereTxt('o de hoje ainda nao', 'nada', Dia('20261201'));
+  Rel.Data := '20261202';
+  Vende(3);
+  ConfereTxt('mudou o dia: somou', '2:25000', Dia('20261201'));
+  Confere('termina', Reg.TerminaLote);
+  ConfereTxt('o ultimo dia', '1:300', Dia('20261202'));
+  Vende(1);                         { de volta ao normal }
+  ConfereTxt('soma na hora', '2:400', Dia('20261202'));
+  Confere('mes', Dias.DoMes('202612', D));
+  ConfereInt('ate a ultima linha', 254, D.Ate);
+  FechaVendas;
+  Confere('linha', LinhaDe('202612', 253, R));
+  ConfereInt('numero em sequencia', 4, R.Numero);
+  Confere('linha', LinhaDe('202611', 6, R));
+  ConfereInt('numero em sequencia', 4, R.Numero);
+
+  { queda: o lote e abandonado sem gravar nem somar o fim }
+  AbreVendas;
+  Confere('comeca', Reg.ComecaLote);
+  Rel.Data := '20261203';
+  Vende(150);
+  Vende(100);
+  Close(Reg.F);
+  if IOResult <> 0 then;
+  Dispose(Reg.Lote);
+  Confere('fecha', Dias.Fecha);
+  AbreVendas;
+  ConfereTxt('nada somado', 'nada', Dia('20261203'));
+  Confere('confere', Reg.Confere);
+  ConfereTxt('so a que chegou ao disco', '1:15000', Dia('20261203'));
+  Encerra;
+end;
 {$F-}
 
 begin
@@ -486,6 +535,7 @@ begin
   Caso('na tela', NaTelaDeVenda);
   Caso('corrige e desiste', CorrigeEDesiste);
   Caso('muitos itens', MuitosItens);
+  Caso('em lote', EmLote);
   Caso('tempos', Tempos);
   ClrScr;                           { os detalhes ficam em T_VENDA.LOG }
   Fim;

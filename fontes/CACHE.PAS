@@ -15,7 +15,8 @@ unit Cache;
   Regras:
     - toda pagina de Pega ou Nova precisa de um Solta;
     - pagina alterada precisa de Grava antes do Solta. Grava vai ao disco na
-      hora, entao o cache pode ser jogado fora a qualquer momento.
+      hora, entao o cache pode ser jogado fora a qualquer momento. Com
+      Sincrono = False, para lotes, vai so quando a pagina sai da memoria.
 
   A memoria e pedida aos poucos, ate MaxPaginas ou ate acabar; dai em diante
   as paginas soltas sao trocadas pelo algoritmo do relogio.
@@ -44,6 +45,8 @@ type
     Presa: Word;                    { quantos Pega sem Solta }
     Usada: Boolean;                 { desde a ultima volta do relogio }
     Falhou: Boolean;                { nao foi para o disco: nao confiar }
+    Suja: Boolean;                  { falta ir para o disco }
+    Folga: Byte;
     Dados: TPagina;                 { so TamPagina bytes existem }
   end;
 
@@ -56,7 +59,7 @@ type
     Erro: Integer;                  { da ultima operacao; 0 = nenhum }
     NumPaginas: LongInt;            { do arquivo }
     TamPagina, MaxPaginas: Word;
-    Sincrono: Boolean;              { False: Grava nao espera o disco }
+    Sincrono: Boolean;              { False: Grava deixa para depois }
 
     { estatisticas }
     Acertos, Leituras, Trocas, Gravacoes: LongInt;
@@ -85,7 +88,7 @@ type
     function Sincroniza: Boolean;
 
     { Devolve ao sistema a memoria das paginas; as proximas buscas repovoam.
-      False = ha pagina presa, e nada foi feito }
+      False = ha pagina presa, e nada foi feito, ou erro no disco }
     function Descarta: Boolean;
 
     { Corta o arquivo, deixando so as N primeiras paginas, e descarta a
@@ -102,6 +105,7 @@ type
     function Vaga(Num: LongInt): PQuadro;
     procedure Larga(Q: PQuadro);
     function Escreve(Q: PQuadro): Boolean;
+    function EscreveSujas: Boolean;
   end;
 
 implementation
@@ -112,7 +116,7 @@ type
   PPQuadro = ^PQuadro;
 
 const
-  TamCabecalho = 8;                 { TQuadro sem os Dados }
+  TamCabecalho = 10;                { TQuadro sem os Dados }
   { Memoria que QuadroNovo exige alem do quadro: garante que a red-black
     consiga o proximo bloco de nos }
   FolgaArvore = 1040;
@@ -164,11 +168,26 @@ var
   i: Word;
 begin
   for i := 1 to Ocupadas do Quadros^[i - 1]^.Presa := 0;
-  if Descarta then;
+  Erro := 0;
+  if not Descarta then            { nao deu para gravar: larga assim mesmo }
+  begin
+    for i := 1 to Ocupadas do Quadros^[i - 1]^.Suja := False;
+    i := Erro;
+    if Descarta then;
+    Erro := i;
+  end;
   FreeMem(Quadros, MaxPaginas * SizeOf(PQuadro));
   FreeMem(Descartadas, MaxPaginas * SizeOf(LongInt));
-  Close(Arq);
-  Erro := IOResult;
+  if Erro = 0 then
+  begin
+    Close(Arq);
+    Erro := IOResult;
+  end
+  else
+  begin
+    Close(Arq);
+    if IOResult <> 0 then;
+  end;
   Fecha := Erro = 0;
 end;
 
@@ -198,6 +217,7 @@ begin
   GetMem(Q, TamCabecalho + TamPagina);
   Q^.Numero := -1;
   Q^.Presa := 0;
+  Q^.Suja := False;
   Quadros^[Ocupadas] := Q;
   Inc(Ocupadas);
   if Ocupadas > MaxOcupadas then MaxOcupadas := Ocupadas;
@@ -234,6 +254,7 @@ begin
     if Onde.Remove(Q^.Numero) then;
   Q^.Numero := -1;
   Q^.Presa := 0;
+  Q^.Suja := False;
 end;
 
 { Quadro pronto para receber a pagina Num, ja preso e registrado }
@@ -252,6 +273,12 @@ begin
       Vaga := nil;
       Exit;
     end;
+    if Q^.Suja then
+      if not Escreve(Q) then
+      begin
+        Vaga := nil;
+        Exit;
+      end;
     if Q^.Numero >= 0 then
     begin
       Inc(Trocas);
@@ -320,8 +347,27 @@ begin
   Erro := IOResult;
   if (Erro = 0) and (Escritas <> 1) then Erro := ErIncompleto;
   if (Erro = 0) and Sincrono then Erro := ForcaDisco(Arq);
-  if Erro = 0 then Inc(Gravacoes);
+  if Erro = 0 then
+  begin
+    Inc(Gravacoes);
+    Q^.Suja := False;
+  end;
   Escreve := Erro = 0;
+end;
+
+function TCache.EscreveSujas: Boolean;
+var
+  i: Word;
+begin
+  Erro := 0;
+  i := 0;
+  while (i < Ocupadas) and (Erro = 0) do
+  begin
+    if Quadros^[i]^.Suja then
+      if Escreve(Quadros^[i]) then;
+    Inc(i);
+  end;
+  EscreveSujas := Erro = 0;
 end;
 
 { Ja grava a pagina zerada: disco cheio aparece aqui, antes que quem chamou
@@ -350,7 +396,8 @@ var
   Q: PQuadro;
 begin
   Q := QuadroDe(P);
-  Q^.Falhou := not Escreve(Q);
+  Erro := 0;
+  if Sincrono then Q^.Falhou := not Escreve(Q) else Q^.Suja := True;
   Grava := not Q^.Falhou;
 end;
 
@@ -367,7 +414,7 @@ end;
 
 function TCache.Sincroniza: Boolean;
 begin
-  Erro := ForcaDisco(Arq);
+  if EscreveSujas then Erro := ForcaDisco(Arq);
   Sincroniza := Erro = 0;
 end;
 
@@ -378,6 +425,7 @@ begin
   Descarta := False;
   for i := 1 to Ocupadas do
     if Quadros^[i - 1]^.Presa > 0 then Exit;
+  if not EscreveSujas then Exit;
   Onde.Esvazia;
   while Ocupadas > 0 do
   begin
@@ -393,9 +441,10 @@ var
   i: Word;
 begin
   Trunca := False;
+  Erro := 0;
   if not Descarta then
   begin
-    Erro := ErTudoPreso;
+    if Erro = 0 then Erro := ErTudoPreso;
     Exit;
   end;
   Seek(Arq, N);

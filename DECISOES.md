@@ -307,8 +307,8 @@ for preciso, e o modo `-Mtp`.
 
 ## Semeadura (`fontes/SEMEAR.PAS` e `SEMEIA.PAS`, 2026-12-30)
 
-- Passa pelas mesmas rotinas do programa (`Insere`, `Registra`), sem atalho para arquivo: também é
-  um teste de carga. `LOJA.PAS` abre as tabelas para os dois programas.
+- O que importa é o resultado final ser o mesmo do programa (decisão do usuário): por dentro, vai em
+  lote. `LOJA.PAS` abre as tabelas para os dois programas.
 - As linhas se espalham pelos dias do mês, na ordem do arquivo. As do mesmo cliente no mesmo dia
   formam uma venda. Cliente é achado pelo índice de nomes.
 - Valor do item = valor da linha, exato. Quantidade de 1 a 5, só quando divide o valor sem resto; o
@@ -316,5 +316,13 @@ for preciso, e o modo `-Mtp`.
 - CPF sequencial com dígitos verificadores certos; descrição sai do código do produto.
 - Recusa mês que já tem vendas: rodar duas vezes não duplica.
 - Conferido fora do emulador: cada item gravado contra o CSV, e os dias contra a soma dos itens.
-- Medido: 10.000 itens em 8.960 vendas, 554 s com os cadastros vazios; 10.848 itens em 9.637
-  vendas, 527 s com eles cheios. Os dois meses ocupam 4 MB.
+- Carga em lote: `TTabela.ComecaLote` (índices marcados em andamento; queda obriga a reindexar) e
+  `TVendas.ComecaLote` (itens em blocos de até 200, dia somado quando a data muda).
+- Trabalha um dia por vez, com duas red-blacks como memória dos clientes e produtos já vistos; cada
+  linha aponta para o nó. Os novos do dia são inseridos em ordem de chave. Se encher, esvazia.
+- O cache, com `Sincrono = False`, só grava a página alterada quando ela sai da memória.
+- `ComparaBytes` usa `REPE CMPSB` por `inline`; a versão em Pascal fica para o Free Pascal.
+- `SomaPendentes` soma um dia por vez, e não uma venda: refazer os dias caiu de 10 para 4 ms por venda.
+- Medido: 10.000 itens em 8.960 vendas, com os cadastros vazios, 142 s; 10.848 itens em 9.637
+  vendas, com eles cheios, 104 s. Uma venda por vez, esperando o disco: 554 e 527 s. Os dois meses
+  ocupam 4 MB.

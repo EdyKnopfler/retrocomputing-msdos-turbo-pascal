@@ -17,6 +17,8 @@ implementation
 type
   TBytes = array[0..65520] of Byte;
 
+{$IFDEF FPC}
+
 function ComparaBytes(var A, B; N: Word): Integer;
 var
   i: Word;
@@ -27,6 +29,33 @@ begin
   else if TBytes(A)[i] < TBytes(B)[i] then ComparaBytes := -1
   else ComparaBytes := 1;
 end;
+
+{$ELSE}
+
+{ O mesmo que a de cima, em instrucoes do processador: e o miolo de toda busca
+  e ordenacao }
+function ComparaBytes(var A, B; N: Word): Integer;
+var
+  R: Integer;
+begin
+  inline(
+    $1E/                            { push ds }
+    $FC/                            { cld }
+    $C5/$76/<A/                     { lds si, A }
+    $C4/$7E/<B/                     { les di, B }
+    $8B/$4E/<N/                     { mov cx, N }
+    $31/$C0/                        { xor ax, ax    (com N = 0, da igual) }
+    $F3/$A6/                        { repe cmpsb }
+    $74/$05/                        { je fim }
+    $40/                            { inc ax        A maior: 1 }
+    $77/$02/                        { ja fim }
+    $48/$48/                        { dec ax, 2x    A menor: -1 }
+    $1F/                            { fim: pop ds }
+    $89/$46/<R);                    { mov R, ax }
+  ComparaBytes := R;
+end;
+
+{$ENDIF}
 
 procedure ChaveTexto(S: string; var Chave; Tam: Word);
 begin

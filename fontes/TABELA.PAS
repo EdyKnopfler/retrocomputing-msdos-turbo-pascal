@@ -100,6 +100,10 @@ type
     function Fecha: Boolean;
     function Reindexa: Boolean;
     function Compacta: Boolean;     { tira os excluidos e reindexa }
+    { Muitas alteracoes seguidas, sem esperar o disco a cada uma. Queda no
+      meio obriga a reindexar. Chame TerminaLote mesmo depois de um erro }
+    function ComecaLote: Boolean;
+    function TerminaLote: Boolean;
 
     { As de baixo a subclasse redeclara com os seus tipos.
       False com Erro = 0: a chave nao existe }
@@ -369,6 +373,35 @@ begin
   if Indice.TerminaLote then PrecisaReindexar := False;
   Erro := Indice.Erro;
   Reindexa := not PrecisaReindexar;
+end;
+
+function TTabela.ComecaLote: Boolean;
+var
+  N: Integer;
+begin
+  ComecaLote := False;
+  if not Pode then Exit;
+  if not Indice.ComecaLote(False) then Erro := Indice.Erro;
+  for N := 1 to QtdSec do
+    if Erro = 0 then
+      if not Sec[N]^.ComecaLote(False) then Erro := Sec[N]^.Erro;
+  Dados.Sincrono := Erro <> 0;
+  ComecaLote := Erro = 0;
+end;
+
+{ Os dados antes dos indices, como em cada gravacao }
+function TTabela.TerminaLote: Boolean;
+var
+  N: Integer;
+begin
+  Erro := 0;
+  Dados.Sincrono := True;
+  if not Dados.Sincroniza then Erro := Dados.Erro;
+  for N := 1 to QtdSec do
+    if not Sec[N]^.TerminaLote then Erro := Sec[N]^.Erro;
+  if not Indice.TerminaLote then Erro := Indice.Erro;
+  if Erro <> 0 then PrecisaReindexar := True;
+  TerminaLote := Erro = 0;
 end;
 
 { No proprio arquivo: os que valem descem para ocupar os buracos, e o fim e

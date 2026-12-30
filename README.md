@@ -159,16 +159,24 @@ c:\lojinha\semeia c:\lojdados\vendas1.csv 202610
 c:\lojinha\semeia c:\lojdados\vendas2.csv 202611
 ```
 
-Leva uns 9 minutos por mês, para cerca de 9.000 vendas, e dá para esconder a aba. No fim, o programa
+Leva uns 2 minutos por mês, para cerca de 9.000 vendas. No fim, o programa
 compara a soma do CSV com a dos dias.
 
 - O segundo parâmetro é o mês (`AAAAMM`), que precisa estar sem vendas. O que já existe em outros
   meses e nos cadastros é mantido.
 - O CSV só traz nome do cliente, código do produto e valor. CPF, descrição e quantidade são
   inventados; o valor de cada item é exatamente o do arquivo.
-- Se for interrompido, o mês fica pela metade. Para recomeçar, apague o arquivo do mês e os totais
-  (`del c:\lojdados\v202610.dat` e `del c:\lojdados\dias.*`), abra a lojinha, rode a Manutenção
-  se ela pedir, e semeie de novo.
+- Se for interrompido, o mês fica pela metade. Se a base só tem o que foi semeado, apague tudo e
+  comece de novo; os CSVs ficam:
+
+```bat
+del c:\lojdados\*.dat
+del c:\lojdados\*.idx
+del c:\lojdados\*.ix1
+```
+
+- Para manter o resto, apague só `v202610.dat` (o mês interrompido) e `dias.*`, abra a lojinha, rode
+  a Manutenção se ela pedir, e semeie de novo.
 
 ### Rodar os testes
 

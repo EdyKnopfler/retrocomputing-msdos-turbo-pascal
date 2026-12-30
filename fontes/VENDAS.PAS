@@ -77,6 +77,9 @@ type
     function DoMes(Mes: TMes; var D: TDia): Boolean;
   end;
 
+  PLote = ^TLote;
+  TLote = array[1..MaxItens] of TItemVenda;
+
   PVendas = ^TVendas;
   TVendas = object
     Erro: Integer;                  { da ultima operacao; 0 = nenhum }
@@ -89,6 +92,10 @@ type
     F: file;
     Linhas: LongInt;
     Somadas: LongInt;               { -1 = falta perguntar a Dias }
+    Ultimo: LongInt;                { numero da ultima venda }
+    Lote: PLote;                    { nil = fora de lote }
+    NoLote: Integer;                { itens la, ja contados em Linhas }
+    Junto: TDia;                    { vendas do lote ainda fora de Dias }
 
     procedure Inicia(APasta: string; ADias: PDias; ARelogio: PRelogio);
 
@@ -99,13 +106,24 @@ type
     function Confere: Boolean;
     function Fecha: Boolean;
 
+    { Para carregar muitas vendas de uma vez: grava os itens em blocos e soma
+      no dia quando a data muda. Queda no meio perde so as ultimas, e nunca
+      deixa a soma errada }
+    function ComecaLote: Boolean;
+    function TerminaLote: Boolean;
+
     { interno }
     function AbreMes(AMes: TMes; Cria: Boolean): Boolean;
     function LeLinha(N: LongInt; var R: TItemVenda): Boolean;
     function SomaPendentes: Boolean;
-    function SomaNoDia(Data: TData; Valor, Ate: LongInt): Boolean;
+    function SomaNoDia(var J: TDia): Boolean;
+    function GravaItens(var Itens; N: Integer; Onde: LongInt): Boolean;
+    function EsvaziaLote: Boolean;
+    function SomaLote: Boolean;
   end;
 
+{ Com zeros na frente ate N digitos, no maximo 20 }
+function ComZeros(V: LongInt; N: Integer): string;
 { Preco em centavos vezes milesimos, arredondado; -1 = nao cabe }
 function ValorItem(Preco, Milesimos: LongInt): LongInt;
 { 1234 = 12,34 }
@@ -125,17 +143,31 @@ function ValorItem(Preco, Milesimos: LongInt): LongInt;
 var
   V: Real;
 begin
+  { o caso comum, quantidade inteira, sem Real }
+  if (Milesimos > 0) and (Milesimos < 32000) and (Preco < 60000000) then
+    if Milesimos mod 1000 = 0 then
+    begin
+      ValorItem := Preco * (Milesimos div 1000);
+      Exit;
+    end;
   V := Int((1.0 * Preco * Milesimos + 500) / 1000);
   if V > MaxLongInt then ValorItem := -1 else ValorItem := Trunc(V);
 end;
 
 function ComZeros(V: LongInt; N: Integer): string;
 var
-  S: string;
+  S, R: string[20];
 begin
   Str(V, S);
-  while Length(S) < N do S := '0' + S;
-  ComZeros := S;
+  if Length(S) >= N then
+  begin
+    ComZeros := S;
+    Exit;
+  end;
+  R[0] := Chr(N);
+  FillChar(R[1], N, '0');
+  Move(S[1], R[N - Length(S) + 1], Length(S));
+  ComZeros := R;
 end;
 
 function Centavos(V: LongInt): string;
@@ -286,15 +318,20 @@ begin
   Relogio := ARelogio;
   Mes := '';
   Erro := 0;
+  Lote := nil;
+  NoLote := 0;
+  Junto.Vendas := 0;
 end;
 
 function TVendas.Fecha: Boolean;
 begin
   Erro := 0;
+  if (Mes <> '') and (Lote <> nil) then
+    if SomaLote then;
   if Mes <> '' then
   begin
     Close(F);
-    Erro := IOResult;
+    if Erro = 0 then Erro := IOResult else if IOResult <> 0 then;
     Mes := '';
   end;
   Fecha := Erro = 0;
@@ -337,17 +374,22 @@ begin
   if Erro <> 0 then Exit;
   Mes := AMes;
   Somadas := -1;
+  Ultimo := 0;
   Linhas := FileSize(F);            { sem um pedaco de registro no fim }
   if Linhas > 0 then
   begin
     if LeLinha(Linhas - 1, R) then
+    begin
+      Ultimo := R.Numero;
       if R.Item <> R.DeItens then
       begin
+        Dec(Ultimo);
         Dec(Linhas, R.Item);
         Seek(F, Linhas);
         Truncate(F);
         Erro := IOResult;
       end;
+    end;
     if Erro <> 0 then
     begin
       Close(F);
@@ -359,43 +401,49 @@ begin
   AbreMes := True;
 end;
 
-function TVendas.SomaNoDia(Data: TData; Valor, Ate: LongInt): Boolean;
+{ Acrescenta J ao que o dia ja tem }
+function TVendas.SomaNoDia(var J: TDia): Boolean;
 var
   D: TDia;
   Ok: Boolean;
 begin
-  if Dias^.Acha(Data, D) then
+  if Dias^.Acha(J.Data, D) then
   begin
-    Inc(D.Vendas);
-    Inc(D.Total, Valor);
-    D.Ate := Ate;
-    Ok := Dias^.Altera(Data, D);
+    Inc(D.Vendas, J.Vendas);
+    Inc(D.Total, J.Total);
+    D.Ate := J.Ate;
+    Ok := Dias^.Altera(J.Data, D);
   end
   else
   begin
     Ok := False;
-    if Dias^.Erro = 0 then
-    begin
-      FillChar(D, SizeOf(D), 0);
-      D.Data := Data;
-      D.Vendas := 1;
-      D.Total := Valor;
-      D.Ate := Ate;
-      Ok := Dias^.Insere(D);
-    end;
+    if Dias^.Erro = 0 then Ok := Dias^.Insere(J);
   end;
   Erro := Dias^.Erro;
+  if Ok then Somadas := J.Ate
+  else Somadas := -1;               { nao se sabe se gravou: pergunta }
   SomaNoDia := Ok;
 end;
 
-{ Do que ja foi somado ate o fim do arquivo aberto, uma venda por vez }
+{ Conta em J mais uma venda, que termina antes da linha Ate }
+procedure Conta(var J: TDia; Data: TData; Valor, Ate: LongInt);
+begin
+  if J.Vendas = 0 then FillChar(J, SizeOf(J), 0);
+  J.Data := Data;
+  Inc(J.Vendas);
+  Inc(J.Total, Valor);
+  J.Ate := Ate;
+end;
+
+{ Do que ja foi somado ate o fim do arquivo aberto, um dia por vez }
 function TVendas.SomaPendentes: Boolean;
 var
   R: TItemVenda;
-  D: TDia;
+  D, J: TDia;
   N, Valor: LongInt;
 begin
   SomaPendentes := False;
+  J.Vendas := 0;
   if Somadas < 0 then
   begin
     if not Dias^.DoMes(Mes, D) then
@@ -414,38 +462,119 @@ begin
     Inc(Valor, R.Total);
     if R.Item = R.DeItens then
     begin
-      if not SomaNoDia(R.Data, Valor, N) then
+      if (J.Vendas > 0) and (J.Data <> R.Data) then
       begin
-        Somadas := -1;              { nao se sabe se gravou: pergunta }
-        Exit;
+        if not SomaNoDia(J) then Exit;
+        J.Vendas := 0;
       end;
-      Somadas := N;
+      Conta(J, R.Data, Valor, N);
       Valor := 0;
     end;
   end;
+  if J.Vendas > 0 then
+    if not SomaNoDia(J) then Exit;
   SomaPendentes := True;
+end;
+
+{ N itens a partir da linha Onde. Se nao conseguir, corta o que ficou }
+function TVendas.GravaItens(var Itens; N: Integer; Onde: LongInt): Boolean;
+var
+  Gravadas: Word;
+begin
+  Seek(F, Onde);
+  Erro := IOResult;
+  if Erro = 0 then
+  begin
+    BlockWrite(F, Itens, N, Gravadas);
+    Erro := IOResult;
+    if (Erro = 0) and (Gravadas <> N) then Erro := ErIncompleto;
+  end;
+  GravaItens := Erro = 0;
+end;
+
+procedure Corta(var F: file; Onde: LongInt);
+begin
+  Seek(F, Onde);
+  if IOResult = 0 then Truncate(F);
+  if IOResult <> 0 then;
+end;
+
+{ ---------------- lote ---------------- }
+
+function TVendas.ComecaLote: Boolean;
+begin
+  Erro := 0;
+  if Lote = nil then
+    if MaxAvail < SizeOf(TLote) then Erro := 203 else New(Lote);
+  ComecaLote := Erro = 0;
+end;
+
+function TVendas.TerminaLote: Boolean;
+begin
+  Erro := 0;
+  if Lote <> nil then
+  begin
+    if Mes <> '' then
+      if SomaLote then;
+    Dispose(Lote);
+    Lote := nil;
+  end;
+  TerminaLote := Erro = 0;
+end;
+
+{ So os itens, sem esperar o disco. Num erro, as vendas que estavam so no lote
+  se perdem, e o arquivo e fechado: a proxima operacao rele tudo dele }
+function TVendas.EsvaziaLote: Boolean;
+begin
+  Erro := 0;
+  if NoLote > 0 then
+    if not GravaItens(Lote^, NoLote, Linhas - NoLote) then
+    begin
+      Corta(F, Linhas - NoLote);
+      Close(F);
+      if IOResult <> 0 then;
+      Mes := '';
+      Junto.Vendas := 0;
+    end;
+  NoLote := 0;
+  EsvaziaLote := Erro = 0;
+end;
+
+{ Itens no disco, e so depois a soma }
+function TVendas.SomaLote: Boolean;
+begin
+  SomaLote := False;
+  if not EsvaziaLote then Exit;
+  if Junto.Vendas > 0 then
+  begin
+    Erro := ForcaDisco(F);
+    if Erro = 0 then
+      if SomaNoDia(Junto) then;
+    if Erro <> 0 then Somadas := -1;
+    Junto.Vendas := 0;
+  end;
+  SomaLote := Erro = 0;
 end;
 
 function TVendas.Registra(var V: TVenda; var Numero: LongInt): Boolean;
 var
   Data: TData;
   Hora: THora;
-  R: TItemVenda;
   i: Integer;
-  Gravadas: Word;
 begin
   Registra := False;
   Relogio^.Le(Data, Hora);
   if not AbreMes(Copy(Data, 1, 6), True) then Exit;
-  Numero := 1;
-  if Linhas > 0 then
+  if Lote <> nil then
   begin
-    if not LeLinha(Linhas - 1, R) then Exit;
-    Numero := R.Numero + 1;
+    if (Junto.Vendas > 0) and (Junto.Data <> Data) then
+      if not SomaLote then Exit;
+    if NoLote + V.Qtd > MaxItens then
+      if not EsvaziaLote then Exit;
+    if (Somadas < 0) and (NoLote = 0) and (Junto.Vendas = 0) then
+      if not SomaPendentes then Exit;
   end;
-
-  Seek(F, Linhas);
-  Erro := IOResult;
+  Numero := Ultimo + 1;
   i := 1;
   while (i <= V.Qtd) and (Erro = 0) do
   begin
@@ -456,23 +585,28 @@ begin
     V.Item[i]^.Data := Data;
     V.Item[i]^.Hora := Hora;
     V.Item[i]^.Cpf := V.Cpf;
-    BlockWrite(F, V.Item[i]^, 1, Gravadas);
-    Erro := IOResult;
-    if (Erro = 0) and (Gravadas <> 1) then Erro := ErIncompleto;
+    if Lote <> nil then Lote^[NoLote + i] := V.Item[i]^
+    else if GravaItens(V.Item[i]^, 1, Linhas + i - 1) then;
     Inc(i);
   end;
-  if Erro = 0 then Erro := ForcaDisco(F);
+  if (Erro = 0) and (Lote = nil) then Erro := ForcaDisco(F);
   if Erro <> 0 then
   begin
-    { desfaz, sem perder o codigo do erro }
-    Seek(F, Linhas);
-    if IOResult = 0 then Truncate(F);
-    if IOResult <> 0 then;
+    Corta(F, Linhas);
     Exit;
   end;
   Inc(Linhas, V.Qtd);
+  Ultimo := Numero;
   Registra := True;
-  if SomaPendentes then;
+  if Lote = nil then
+  begin
+    if SomaPendentes then;
+  end
+  else
+  begin
+    Inc(NoLote, V.Qtd);
+    Conta(Junto, Data, V.Total, Linhas);
+  end;
 end;
 
 function TVendas.Confere: Boolean;

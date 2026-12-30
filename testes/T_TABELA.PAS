@@ -631,6 +631,41 @@ begin
   Anda := S;
 end;
 
+procedure EmLote;
+var
+  i: Integer;
+  Outra: TPessoas;
+  A, B: string[2];
+begin
+  Pes.Inicia(True, nil);
+  Confere('abre', Pes.Abre);
+  Confere('fora do lote', Pes.Insere(1000, 'Zeca', 'Recife'));
+  Confere('comeca', Pes.ComecaLote);
+  for i := 1 to 200 do
+  begin
+    A := Chr(65 + i mod 26);
+    B := Chr(65 + i mod 7);
+    if not Pes.Insere(i * 37 mod 997, A, B) then Confere('insere', False);
+  end;
+  { para quem abrisse agora, depois de uma queda }
+  Outra.Inicia(True, nil);
+  Confere('abre de novo', Outra.Abre);
+  Confere('a queda e percebida', Outra.PrecisaReindexar);
+  Confere('fecha', Outra.Fecha);
+  Confere('termina', Pes.TerminaLote);
+  Confere('fecha', Pes.Fecha);
+
+  Pes.Inicia(True, nil);
+  Confere('abre', Pes.Abre);
+  Confere('nada a refazer', not Pes.PrecisaReindexar);
+  ConfereInt('todos', 201, Pes.Dados.NumPaginas);
+  for i := 1 to 200 do
+    if not Pes.Exclui(i * 37 mod 997) then Confere('acha', False);
+  ConfereInt('sobrou um', 1, Length(Pes.Lista(PorNome, 'A')));
+  Confere('fecha', Pes.Fecha);
+  ApagaTudo;
+end;
+
 procedure BuscaPorNome;
 var
   C: TCursor;
@@ -909,6 +944,7 @@ begin
   Caso('altera e exclui com secundarios', AlteraEExclui);
   Caso('secundario novo em tabela antiga', SecundarioNovo);
   Caso('secundario atrasado por queda', SecundarioAtrasado);
+  Caso('em lote', EmLote);
   Caso('tempos', Tempos);
   Caso('tempos com secundarios', TemposSecundarios);
   Fim;
