@@ -32,7 +32,7 @@ Cada etapa termina com testes que rodam sozinhos e gravam o resultado em texto.
   - [x] Tela de venda
   - [x] Semeadura da base a partir de CSV
 - [ ] Relatórios
-  - [ ] Por data
+  - [x] Vendas por dia
   - [ ] Por produto e por cliente
   - [ ] Fechamento do mês
 - [ ] Portar para Free Pascal
@@ -326,3 +326,12 @@ for preciso, e o modo `-Mtp`.
 - Medido: 10.000 itens em 8.960 vendas, com os cadastros vazios, 142 s; 10.848 itens em 9.637
   vendas, com eles cheios, 104 s. Uma venda por vez, esperando o disco: 554 e 527 s. Os dois meses
   ocupam 4 MB.
+
+## Relatórios (`fontes/RELATOR.PAS` e `TELAREL.PAS`, 2026-12-30)
+
+- Saem em arquivo texto, `XXAAAAMM.TXT`, onde `XX` é a sigla do relatório (decisão do usuário), na
+  pasta dos dados. `TRelatorio` cuida do arquivo; a subclasse dá sigla, título e linhas.
+- `VD`, vendas por dia: percorre a faixa do mês na B+Tree de `DIAS`; não lê as vendas.
+- Mês sem vendas não gera arquivo; erro no meio apaga o que ficou.
+- Previstos, por mês: faturamento por produto e por cliente, ordenados pelo total em dinheiro.
+- No menu, 6 em diante são relatórios, e a manutenção foi para o 9.
