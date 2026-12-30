@@ -150,14 +150,13 @@ As vendas estão em `dados/`. Gere um disquete com elas:
 ferramentas/disquete.sh vendas.img dados/*.csv
 ```
 
-Ponha no drive B:, copie para o HD e rode uma vez para cada mês:
+Ponha no drive B:, copie para a pasta dos dados (a lojinha a cria na primeira vez que abre) e rode uma
+vez para cada mês:
 
 ```bat
-copy b:*.csv c:\build
-c:
-cd \build
-c:\lojinha\semeia vendas1.csv 202610
-c:\lojinha\semeia vendas2.csv 202611
+copy b:*.csv c:\lojdados
+c:\lojinha\semeia c:\lojdados\vendas1.csv 202610
+c:\lojinha\semeia c:\lojdados\vendas2.csv 202611
 ```
 
 Leva uns 9 minutos por mês, para cerca de 9.000 vendas, e dá para esconder a aba. No fim, o programa
@@ -200,8 +199,8 @@ O exemplo `RELAT` soma por produto as 10.000 vendas de `vendas1.csv`, copiado co
 [acima](#encher-a-base-de-dados):
 
 ```bat
-testa relat vendas1.csv
-testa relat vendas1.csv 8000
+testa relat c:\lojdados\vendas1.csv
+testa relat c:\lojdados\vendas1.csv 8000
 ```
 
 O segundo comando limita a memória a 8.000 bytes, para obrigar o uso de arquivos temporários. O
