@@ -1,13 +1,14 @@
 program T_Cadast;
+{$IFDEF FPC}{$MODE TP}{$PACKRECORDS 1}{$MINFPCONSTPREC 64}{$ENDIF}
 { Testes dos cadastros de clientes e produtos, digitando na tela. Cria e apaga
   arquivos em C:\T_CAD. }
 {$I-}
 
-uses Crt, Testes, Roteiro, Collate, Tabela, Digitos, Config, Clientes,
+uses Maquina, Crt, Testes, Roteiro, Collate, Tabela, Digitos, Config, Clientes,
   Produtos;
 
 const
-  Pasta = 'C:\T_CAD\';
+  Pasta = Raiz + 'T_CAD' + Barra;
 
 var
   Rot: TRoteiro;
@@ -38,7 +39,7 @@ end;
 
 procedure Abre;
 begin
-  MkDir('C:\T_CAD');
+  MkDir(Raiz + 'T_CAD');
   if IOResult <> 0 then;
   ApagaTudo;
   Rot.Inicia;
@@ -56,7 +57,7 @@ begin
   Confere('fecha', Tab.Fecha);
   Confere('fecha', TabP.Fecha);
   ApagaTudo;
-  RmDir('C:\T_CAD');
+  RmDir(Raiz + 'T_CAD');
   if IOResult <> 0 then;
 end;
 
@@ -202,19 +203,19 @@ var
   F: Text;
   C: TConfig;
 begin
-  Assign(F, 'C:\T_CAD.CFG');
+  Assign(F, Raiz + 'T_CAD.CFG');
   Rewrite(F);
   WriteLn(F, '; comentario=1');
   WriteLn(F, 'Pagina = 850');
   WriteLn(F, 'Cache=2');
   WriteLn(F, 'Torto=abc');
   Close(F);
-  C.Inicia('C:\T_CAD.CFG');
+  C.Inicia(Raiz + 'T_CAD.CFG');
   ConfereInt('le', 850, C.Numero('PAGINA', 437, 0, 999));
   ConfereInt('minimo', 8, C.Numero('Cache', 32, 8, 100));
   ConfereInt('nao e numero', 32, C.Numero('Torto', 32, 8, 100));
   ConfereInt('falta', 5, C.Numero('Outro', 5, 0, 100));
-  ConfereTxt('texto que falta', 'C:\X', C.Texto('Dados', 'C:\X'));
+  ConfereTxt('texto que falta', Raiz + 'X', C.Texto('Dados', Raiz + 'X'));
   Erase(F);
   ConfereInt('sem arquivo', 437, C.Numero('Pagina', 437, 0, 999));
 end;
@@ -223,16 +224,18 @@ procedure Pastas;
 var
   Antes, Depois: string;
 begin
-  ConfereTxt('poe barra', 'C:\A\', ComBarra('C:\A'));
-  ConfereTxt('ja tinha', 'C:\A\', ComBarra('C:\A\'));
+  ConfereTxt('poe barra', Raiz + 'A' + Barra, ComBarra(Raiz + 'A'));
+  ConfereTxt('encurta', '...34567890', Encurta('/abc1234567890', 11));
+  ConfereTxt('nem precisa', 'abc', Encurta('abc', 3));
+  ConfereTxt('ja tinha', Raiz + 'A' + Barra, ComBarra(Raiz + 'A' + Barra));
   ConfereTxt('vazia', '', ComBarra(''));
   GetDir(0, Antes);
-  Confere('raiz', PastaExiste('C:\'));
-  Confere('nao existe', not PastaExiste('C:\NAOTEM'));
-  MkDir('C:\T_CAD');
-  Confere('existe', PastaExiste('C:\T_CAD'));
-  Confere('com barra', PastaExiste('C:\T_CAD\'));
-  RmDir('C:\T_CAD');
+  Confere('raiz', PastaExiste(Raiz));
+  Confere('nao existe', not PastaExiste(Raiz + 'NAOTEM'));
+  MkDir(Raiz + 'T_CAD');
+  Confere('existe', PastaExiste(Raiz + 'T_CAD'));
+  Confere('com barra', PastaExiste(Raiz + 'T_CAD' + Barra));
+  RmDir(Raiz + 'T_CAD');
   if IOResult <> 0 then;
   GetDir(0, Depois);
   ConfereTxt('volta para onde estava', Antes, Depois);

@@ -1,4 +1,5 @@
 unit Teclado;
+{$IFDEF FPC}{$MODE TP}{$PACKRECORDS 1}{$MINFPCONSTPREC 64}{$ENDIF}
 { Leitura de teclas por um objeto, para os testes poderem digitar sozinhos:
   basta uma subclasse com outro Le. }
 

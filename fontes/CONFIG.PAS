@@ -1,22 +1,27 @@
 unit Config;
+{$IFDEF FPC}{$MODE TP}{$PACKRECORDS 1}{$MINFPCONSTPREC 64}{$ENDIF}
 { Arquivo de configuracao, com linhas  Nome=valor. Linhas com ; no comeco sao
   comentarios. O que faltar, ou o arquivo inteiro, fica com o valor padrao. }
 
 interface
 
+uses Maquina;
+
 type
   TConfig = object
-    Arquivo: string[66];
+    Arquivo: TNomeArq;
     procedure Inicia(AArquivo: string);
     function Texto(Nome, Padrao: string): string;
     function Numero(Nome: string; Padrao, Minimo, Maximo: LongInt): LongInt;
   end;
 
-{ Onde esta o .EXE, com \ no fim }
+{ Onde esta o programa, com a barra no fim }
 function PastaDoPrograma: string;
-{ Com \ no fim; vazia continua vazia, que e a pasta atual }
+{ Com a barra no fim; vazia continua vazia, que e a pasta atual }
 function ComBarra(S: string): string;
 function PastaExiste(S: string): Boolean;
+{ O fim do caminho, em no maximo N letras, para mostrar na tela }
+function Encurta(S: string; N: Integer): string;
 
 implementation
 
@@ -45,14 +50,20 @@ var
   S: string;
 begin
   S := ParamStr(0);
-  while (S <> '') and not (S[Length(S)] in ['\', ':']) do Dec(S[0]);
+  while (S <> '') and not (S[Length(S)] in [Barra, ':']) do Dec(S[0]);
   PastaDoPrograma := S;
 end;
 
 function ComBarra(S: string): string;
 begin
-  if (S <> '') and not (S[Length(S)] in ['\', ':']) then S := S + '\';
+  if (S <> '') and not (S[Length(S)] in [Barra, ':']) then S := S + Barra;
   ComBarra := S;
+end;
+
+function Encurta(S: string; N: Integer): string;
+begin
+  if Length(S) > N then S := '...' + Copy(S, Length(S) - N + 4, N - 3);
+  Encurta := S;
 end;
 
 {$I-}
@@ -63,7 +74,7 @@ var
 begin
   GetDir(0, Atual);
   S := ComBarra(S);
-  if (Length(S) > 1) and (S[Length(S)] = '\') and (S[Length(S) - 1] <> ':') then
+  if (Length(S) > 1) and (S[Length(S)] = Barra) and (S[Length(S) - 1] <> ':') then
     Dec(S[0]);                      { ChDir so aceita a barra na raiz }
   ChDir(S);
   PastaExiste := IOResult = 0;

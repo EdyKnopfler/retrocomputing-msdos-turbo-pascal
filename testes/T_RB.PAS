@@ -1,7 +1,8 @@
 program T_RB;
+{$IFDEF FPC}{$MODE TP}{$PACKRECORDS 1}{$MINFPCONSTPREC 64}{$ENDIF}
 { Testes da arvore red-black. T_RB roda todos os casos; T_RB 5, so o quinto. }
 
-uses Testes, RBTree;
+uses Maquina, Testes, RBTree;
 
 type
   TCh = array[0..1] of Byte;        { numero com o byte alto primeiro }

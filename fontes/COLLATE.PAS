@@ -1,4 +1,5 @@
 unit Collate;
+{$IFDEF FPC}{$MODE TP}{$PACKRECORDS 1}{$MINFPCONSTPREC 64}{$ENDIF}
 { Forma canonica de um texto, para indices de busca textual: uma tabela diz por
   qual caractere cada um e trocado antes de ir para a chave. So a chave muda; o
   registro continua como foi digitado.

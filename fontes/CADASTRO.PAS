@@ -1,4 +1,5 @@
 unit Cadastro;
+{$IFDEF FPC}{$MODE TP}{$PACKRECORDS 1}{$MINFPCONSTPREC 64}{$ENDIF}
 { Tela de cadastro acessada pela chave. Classe abstrata: o fluxo esta aqui, e
   cada cadastro diz quais sao os campos.
 

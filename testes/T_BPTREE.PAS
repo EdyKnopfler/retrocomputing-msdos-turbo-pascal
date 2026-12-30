@@ -1,13 +1,14 @@
 program T_BPTree;
+{$IFDEF FPC}{$MODE TP}{$PACKRECORDS 1}{$MINFPCONSTPREC 64}{$ENDIF}
 { Testes da B+Tree. Cria e apaga C:\T_BPT1.TMP e C:\T_BPT2.TMP.
   Paginas pequenas de proposito: poucas chaves ja dao varios niveis. }
 {$I-}
 
-uses Dos, Testes, Chaves, RBTree, Disco, Cache, Collate, BPTree;
+uses Maquina, Dos, Testes, Chaves, RBTree, Disco, Cache, Collate, BPTree;
 
 const
-  Nome1 = 'C:\T_BPT1.TMP';
-  Nome2 = 'C:\T_BPT2.TMP';
+  Nome1 = Raiz + 'T_BPT1.TMP';
+  Nome2 = Raiz + 'T_BPT2.TMP';
 
 type
   TCh = array[0..1] of Byte;
@@ -199,6 +200,7 @@ begin
   ConfereTxt(Onde, '', Defeito);
 end;
 
+{$IFNDEF FPC}
 { ---- simulacao de queda: as gravacoes do DOS passam a falhar ---- }
 
 var
@@ -241,6 +243,7 @@ begin
   Move(Desvio[36], R, 2);
   TerminaQueda := R;
 end;
+{$ENDIF}
 
 { Toda pagina no cache e identica a que esta no disco }
 procedure IgualAoDisco(var T: TIndice; Nome: string);
@@ -578,6 +581,12 @@ begin
 end;
 
 { Uma insercao que divide ate a raiz, interrompida em cada gravacao }
+{$IFDEF FPC}
+procedure QuedaNoMeio;
+begin
+  Nota('pulado: a queda simulada so existe no DOS');
+end;
+{$ELSE}
 procedure QuedaNoMeio;
 var
   N, Passou, Intactas, Marcadas, i, Base: Integer;
@@ -634,8 +643,15 @@ begin
   Str(Marcadas, T);
   Nota('quedas: ' + S + ' sem estrago, ' + T + ' marcadas e refeitas');
 end;
+{$ENDIF}
 
 { Sem reabrir: quem continua com o indice aberto tambem fica sabendo }
+{$IFDEF FPC}
+procedure FalhaSemSair;
+begin
+  Nota('pulado: a queda simulada so existe no DOS');
+end;
+{$ELSE}
 procedure FalhaSemSair;
 var
   i, N, Base: Integer;
@@ -670,6 +686,7 @@ begin
   until Inseriu or (N > 40);
   Confere('uma hora completa', Inseriu);
 end;
+{$ENDIF}
 
 procedure Lote;
 var
@@ -840,7 +857,7 @@ var
 
   function Agora: LongInt;
   begin
-    Agora := MemL[$40:$6C];
+    Agora := Tiques;
   end;
 
   procedure Diz(M: string; Qtd: Integer);

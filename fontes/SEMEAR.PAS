@@ -1,4 +1,5 @@
 unit Semear;
+{$IFDEF FPC}{$MODE TP}{$PACKRECORDS 1}{$MINFPCONSTPREC 64}{$ENDIF}
 { Enche a base a partir de um CSV de vendas,  "nome",codigo,valor : cadastra
   quem falta, registra a venda e soma no dia. O resultado e o mesmo do
   programa, mas feito em lote, sem esperar o disco a cada venda.
@@ -16,7 +17,7 @@ unit Semear;
 
 interface
 
-uses RBTree, Clientes, Produtos, Vendas;
+uses Maquina, RBTree, Clientes, Produtos, Vendas;
 
 const
   ErFormato = 1201;                 { linha fora do formato, em Lidas }

@@ -1,4 +1,5 @@
 program Form;
+{$IFDEF FPC}{$MODE TP}{$PACKRECORDS 1}{$MINFPCONSTPREC 64}{$ENDIF}
 { Formulario de cliente, para experimentar a digitacao. Nao grava nada. }
 
 uses Crt, Teclado, Campos, Formular;

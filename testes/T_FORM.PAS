@@ -1,4 +1,5 @@
 program T_Form;
+{$IFDEF FPC}{$MODE TP}{$PACKRECORDS 1}{$MINFPCONSTPREC 64}{$ENDIF}
 { Testes dos campos e do formulario. As teclas vem de um roteiro, e o que
   aparece e lido da memoria de video (ROTEIRO.PAS). }
 

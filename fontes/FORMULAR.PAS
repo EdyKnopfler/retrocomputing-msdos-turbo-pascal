@@ -1,4 +1,5 @@
 unit Formular;
+{$IFDEF FPC}{$MODE TP}{$PACKRECORDS 1}{$MINFPCONSTPREC 64}{$ENDIF}
 { Conjunto de campos na tela. Cada tecla vai primeiro para o campo ativo; o
   que ele nao quiser navega:
 
@@ -67,6 +68,9 @@ type
 
 implementation
 
+{$IFDEF FPC}
+uses Crt;                           { tem a sua FormaCursor }
+{$ELSE}
 uses Crt, Dos;
 
 { Cursor de bloco ao sobrepor, traco ao inserir }
@@ -78,6 +82,7 @@ begin
   if Bloco then R.CX := $0007 else R.CX := $0607;
   Intr($10, R);
 end;
+{$ENDIF}
 
 constructor TFormulario.Inicia(ATeclas: PTeclado; ALinhaMsg: Byte);
 begin

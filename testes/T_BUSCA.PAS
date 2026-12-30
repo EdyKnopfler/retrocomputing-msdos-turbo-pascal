@@ -1,13 +1,14 @@
 program T_Busca;
+{$IFDEF FPC}{$MODE TP}{$PACKRECORDS 1}{$MINFPCONSTPREC 64}{$ENDIF}
 { Testes da busca por nome, digitando na tela. Cria e apaga
   arquivos em C:\T_BUS. }
 {$I-}
 
-uses Crt, Testes, Roteiro, Collate, Tabela, Lista, Busca,
+uses Maquina, Crt, Testes, Roteiro, Collate, Tabela, Lista, Busca,
   Clientes, Produtos;
 
 const
-  Pasta = 'C:\T_BUS\';
+  Pasta = Raiz + 'T_BUS' + Barra;
 
 var
   Rot: TRoteiro;
@@ -41,7 +42,7 @@ end;
 
 procedure Abre;
 begin
-  MkDir('C:\T_BUS');
+  MkDir(Raiz + 'T_BUS');
   if IOResult <> 0 then;
   ApagaTudo;
   Rot.Inicia;
@@ -63,7 +64,7 @@ begin
   Confere('fecha', Tab.Fecha);
   Confere('fecha', TabP.Fecha);
   ApagaTudo;
-  RmDir('C:\T_BUS');
+  RmDir(Raiz + 'T_BUS');
   if IOResult <> 0 then;
 end;
 
@@ -222,8 +223,8 @@ begin
   Confere('escolhe', LCli.Executa);
   ConfereTxt('nome', ' MARIA ALVES ', NaTela(2, 7, 13));
   ConfereTxt('cpf', '000.000.000-02', NaTela(55, 7, 14));
-  ConfereInt('selecionada em azul', $1F, Mem[$B800:(6 * 80 + 2) * 2 + 1]);
-  ConfereInt('a outra nao', $07, Mem[$B800:(5 * 80 + 2) * 2 + 1]);
+  ConfereInt('selecionada em azul', $1F, CorNaTela(3, 7));
+  ConfereInt('a outra nao', $07, CorNaTela(3, 6));
   ConfereTxt('vazio abaixo', '     ', NaTela(3, 9, 5));
   Encerra;
 end;
@@ -254,7 +255,7 @@ var
 
   function Ticks: LongInt;
   begin
-    Ticks := MemL[$40:$6C];
+    Ticks := Tiques;
   end;
 
   procedure Relata(M: string; Desde: LongInt; Qtd: Integer);

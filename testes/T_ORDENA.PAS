@@ -1,11 +1,12 @@
 program T_Ordena;
+{$IFDEF FPC}{$MODE TP}{$PACKRECORDS 1}{$MINFPCONSTPREC 64}{$ENDIF}
 { Testes da ordenacao externa e da agregacao. Temporarios em C:\T_ORD.$$? }
 {$I-}
 
-uses Testes, RBTree, Blocos, Ordena, Agrega;
+uses Maquina, Testes, RBTree, Blocos, Ordena, Agrega;
 
 const
-  Temp = 'C:\T_ORD';
+  Temp = Raiz + 'T_ORD';
 
 type
   TReg = record
@@ -177,7 +178,7 @@ var
   S: string[10];
 begin
   Semente := 2;
-  RodaOrdem(3000, 500, 8000);
+  RodaOrdem(3000, 500, 4000 + 1000 * SizeOf(Pointer));
   ConfereInt('uma passada', 1, O.Passadas);
   RodaOrdem(3000, 500, 1000);       { memoria ridicula }
   Confere('varias passadas', O.Passadas > 1);
@@ -240,7 +241,9 @@ begin
   end;
   FreeMem(A, 30000);
   FreeMem(C, 30000);
+{$IFNDEF FPC}                       { la, MaxAvail e igual a MemAvail }
   Confere('esta picada', MemAvail > MaxAvail + 20000);
+{$ENDIF}
   RodaOrdem(3000, 500, 0);
   Confere('passou pelo disco', O.Passadas > 0);
   while N > 0 do
@@ -257,11 +260,11 @@ var
   i: Integer;
 begin
   { pasta que nao existe: so importa se precisar do disco }
-  O.Inicia(SizeOf(TReg), 1000, 'C:\NAOTEM\X');
+  O.Inicia(SizeOf(TReg), 1000, Raiz + 'NAOTEM' + Barra + 'X');
   O.Saidas := 0;
   for i := 1 to 500 do O.Poe(R);
   Confere('Termina avisa', not O.Termina);
-  ConfereInt('erro 3 do DOS', 3, O.Erro);
+  ConfereInt('pasta que nao existe', ErSemPasta, O.Erro);
   ConfereInt('nada foi entregue', 0, O.Saidas);
   O.Inicia(SizeOf(TReg), 20, Temp);
   O.Poe(R);

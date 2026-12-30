@@ -1,4 +1,5 @@
 unit Disco;
+{$IFDEF FPC}{$MODE TP}{$PACKRECORDS 1}{$MINFPCONSTPREC 64}{$ENDIF}
 { Gravacao forcada: o DOS so devolve o controle com os dados e o tamanho do
   arquivo ja no disco. }
 {$R-,S-}
@@ -9,11 +10,25 @@ interface
   Devolve 0 ou o codigo de erro do DOS. }
 function ForcaDisco(var F): Integer;
 
+{$IFNDEF FPC}
 { As duas formas usadas por ForcaDisco. Commit exige DOS 3.30 }
 function ForcaPorCommit(var F): Integer;
 function ForcaPorDup(var F): Integer;
+{$ENDIF}
 
 implementation
+
+{$IFDEF FPC}
+
+uses BaseUnix, Unix, Dos;
+
+function ForcaDisco(var F): Integer;
+begin
+  if fpFSync(FileRec(F).Handle) = 0 then ForcaDisco := 0
+  else ForcaDisco := fpGetErrno;
+end;
+
+{$ELSE}
 
 uses Dos;
 
@@ -58,5 +73,7 @@ begin
   if Lo(V) * 256 + Hi(V) >= $031E then ForcaDisco := ForcaPorCommit(F)
   else ForcaDisco := ForcaPorDup(F);
 end;
+
+{$ENDIF}
 
 end.

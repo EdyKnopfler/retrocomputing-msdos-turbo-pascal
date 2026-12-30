@@ -1,13 +1,14 @@
 program T_Semeia;
+{$IFDEF FPC}{$MODE TP}{$PACKRECORDS 1}{$MINFPCONSTPREC 64}{$ENDIF}
 { Testes da semeadura a partir de um CSV pequeno. Cria e apaga arquivos em
   C:\T_SEM. }
 {$I-}
 
-uses Testes, Collate, Tabela, Digitos, Clientes, Produtos, Vendas, Semear;
+uses Maquina, Testes, Collate, Tabela, Digitos, Clientes, Produtos, Vendas, Semear;
 
 const
-  Pasta = 'C:\T_SEM\';
-  Csv = 'C:\T_SEM\X.CSV';
+  Pasta = Raiz + 'T_SEM' + Barra;
+  Csv = Raiz + 'T_SEM' + Barra + 'X.CSV';
 
 var
   Col: TCollate;
@@ -44,7 +45,7 @@ end;
 
 procedure Abre;
 begin
-  MkDir('C:\T_SEM');
+  MkDir(Raiz + 'T_SEM');
   if IOResult <> 0 then;
   ApagaTudo;
   Col.ParaPagina(850);
@@ -61,7 +62,7 @@ procedure Encerra;
 begin
   Confere('fecha', Reg.Fecha and Dias.Fecha and Cli.Fecha and Pro.Fecha);
   ApagaTudo;
-  RmDir('C:\T_SEM');
+  RmDir(Raiz + 'T_SEM');
   if IOResult <> 0 then;
 end;
 
@@ -119,7 +120,7 @@ begin
   ConfereInt('produtos novos', 0, Sem.NovosProdutos);
   Confere('o mesmo mes: recusa', not Sem.Semeia(Csv, '202611'));
   ConfereInt('motivo', ErMesJaTem, Sem.Erro);
-  Confere('arquivo que nao existe', not Sem.Semeia('C:\NAOTEM.CSV', '202609'));
+  Confere('arquivo que nao existe', not Sem.Semeia(Raiz + 'NAOTEM.CSV', '202609'));
   ConfereInt('motivo', 2, Sem.Erro);
   Encerra;
 end;

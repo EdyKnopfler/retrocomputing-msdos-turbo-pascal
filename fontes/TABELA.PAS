@@ -1,4 +1,5 @@
 unit Tabela;
+{$IFDEF FPC}{$MODE TP}{$PACKRECORDS 1}{$MINFPCONSTPREC 64}{$ENDIF}
 { Arquivo de registros (.DAT) integrado com o seu indice (.IDX). Classe
   abstrata: cada cadastro tem a sua subclasse, que sabe onde ficam a chave e
   a marca de excluido no registro dela, e faz os casts num lugar so.
@@ -54,7 +55,7 @@ unit Tabela;
 
 interface
 
-uses Cache, Collate, BPTree;
+uses Maquina, Cache, Collate, BPTree;
 
 const
   ErMetodoAbstrato = 211;           { erros de execucao }
@@ -72,7 +73,7 @@ type
     Retirados: LongInt;             { registros que a ultima Compacta tirou }
 
     { interno }
-    Nome: string[66];
+    Nome: TNomeArq;
     TamReg, TamChave, PagDados, PagIndice: Word;
     Dados: TCache;                  { uma pagina por registro }
     Indice: TIndice;

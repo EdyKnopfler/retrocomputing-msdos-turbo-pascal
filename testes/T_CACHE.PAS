@@ -1,13 +1,14 @@
 program T_Cache;
+{$IFDEF FPC}{$MODE TP}{$PACKRECORDS 1}{$MINFPCONSTPREC 64}{$ENDIF}
 { Testes do cache de paginas e da gravacao forcada.
   Cria e apaga C:\T_CACHE1.TMP e C:\T_CACHE2.TMP. }
 {$I-}
 
-uses Dos, Testes, RBTree, Disco, Cache;
+uses Maquina, Dos, Testes, RBTree, Disco, Cache;
 
 const
-  Nome1 = 'C:\T_CACHE1.TMP';
-  Nome2 = 'C:\T_CACHE2.TMP';
+  Nome1 = Raiz + 'T_CACHE1.TMP';
+  Nome2 = Raiz + 'T_CACHE2.TMP';
 
 type
   PLong = ^LongInt;
@@ -159,8 +160,8 @@ begin
   ConfereInt('conteudo da 0', 111, Le(A, 0));
   ConfereInt('a 1 ficou zerada', 0, Le(A, 1));
   Encerra(A, Nome1);
-  Confere('caminho invalido', not A.Abre('C:\NAOTEM\X.TMP', 512, 4));
-  ConfereInt('erro 3 do DOS', 3, A.Erro);
+  Confere('caminho invalido', not A.Abre(Raiz + 'NAOTEM' + Barra + 'X.TMP', 512, 4));
+  ConfereInt('pasta que nao existe', ErSemPasta, A.Erro);
 end;
 
 procedure AcertoELeitura;
@@ -265,12 +266,23 @@ begin
   Marca(P, 512, 999);
   Confere('grava sem esperar', A.Grava(P));
   A.Solta(P);
+{$IFDEF FPC}
+  { o tamanho ja; o conteudo, nao }
+  ConfereInt('ainda nao aparece', 0, DoDisco(Nome1, 4));
+{$ELSE}
   ConfereInt('ainda nao aparece', -1, DoDisco(Nome1, 4));
+{$ENDIF}
   Confere('Sincroniza', A.Sincroniza);
   ConfereInt('agora aparece', 999, DoDisco(Nome1, 4));
   Encerra(A, Nome1);
 end;
 
+{$IFDEF FPC}
+procedure DoisJeitos;
+begin
+  Nota('pulado: no Linux so ha um jeito, fsync');
+end;
+{$ELSE}
 { Os dois jeitos de forcar funcionam, qualquer que seja o DOS }
 procedure DoisJeitos;
 var
@@ -298,6 +310,7 @@ begin
   Confere('arquivo fechado da erro', ForcaPorDup(F) <> 0);
   Apaga(Nome1);
 end;
+{$ENDIF}
 
 { Fecha o arquivo por baixo do cache para a gravacao falhar }
 procedure GravacaoFalha;
@@ -584,7 +597,7 @@ var
 
   function Agora: LongInt;
   begin
-    Agora := MemL[$40:$6C];
+    Agora := Tiques;
   end;
 
   procedure Diz(S: string; T: LongInt; N: Integer);

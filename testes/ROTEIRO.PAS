@@ -1,4 +1,5 @@
 unit Roteiro;
+{$IFDEF FPC}{$MODE TP}{$PACKRECORDS 1}{$MINFPCONSTPREC 64}{$ENDIF}
 { Para testar telas: um teclado que digita sozinho, e leitura do que aparece. }
 
 interface
@@ -20,8 +21,13 @@ type
 
 { O que esta na tela, a partir da coluna X da linha Y }
 function NaTela(X, Y, N: Byte): string;
+function CorNaTela(X, Y: Byte): Byte;       { fundo * 16 + letra }
 
 implementation
+
+{$IFDEF FPC}
+uses Crt;
+{$ENDIF}
 
 procedure TRoteiro.Digita(S: string);
 begin
@@ -80,8 +86,21 @@ var
 begin
   S := '';
   for i := 0 to N - 1 do
+{$IFDEF FPC}
+    S := S + Tela[Y, X + i].C;
+{$ELSE}
     S := S + Chr(Mem[$B800:((Y - 1) * 80 + X - 1 + i) * 2]);
+{$ENDIF}
   NaTela := S;
+end;
+
+function CorNaTela(X, Y: Byte): Byte;
+begin
+{$IFDEF FPC}
+  CorNaTela := Tela[Y, X].Cor;
+{$ELSE}
+  CorNaTela := Mem[$B800:((Y - 1) * 80 + X - 1) * 2 + 1];
+{$ENDIF}
 end;
 
 end.

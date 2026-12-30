@@ -1,11 +1,12 @@
 program Semeia;
+{$IFDEF FPC}{$MODE TP}{$PACKRECORDS 1}{$MINFPCONSTPREC 64}{$ENDIF}
 { Enche a base com as vendas de um CSV, como se tivessem sido digitadas:
 
     SEMEIA vendas1.csv 202610
 
   O mes nao pode ter vendas ainda. Usa o LOJINHA.CFG da pasta do programa. }
 
-uses Crt, Loja, Vendas, Cadastro, Semear;
+uses Maquina, Crt, Loja, Vendas, Cadastro, Semear;
 
 type
   TMostra = object(TSemeador)
@@ -22,7 +23,7 @@ var
 
 function Segundos: LongInt;
 begin
-  Segundos := Round((MemL[$40:$6C] - T) / 18.2065);
+  Segundos := Round((Tiques - T) / 18.2065);
 end;
 
 procedure TMostra.Andamento(Dia: Integer);
@@ -61,7 +62,7 @@ begin
   end;
   S.Inicia(@L.Clientes, @L.Produtos, @L.Vendas, L.Pagina);
   WriteLn('Semeando ', Mes, ' em ', L.Pasta);
-  T := MemL[$40:$6C];
+  T := Tiques;
   if S.Semeia(ParamStr(1), Mes) then
   begin
     WriteLn;

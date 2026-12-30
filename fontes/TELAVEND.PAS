@@ -1,4 +1,5 @@
 unit TelaVend;
+{$IFDEF FPC}{$MODE TP}{$PACKRECORDS 1}{$MINFPCONSTPREC 64}{$ENDIF}
 { A tela de venda. CPF (vazio = consumidor); depois, para cada item, codigo
   (ou F2, que busca pelo nome) e quantidade (vazio = 1); F10 fecha a venda e
   comeca a proxima. }

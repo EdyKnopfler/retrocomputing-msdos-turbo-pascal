@@ -12,7 +12,7 @@ projeto e o andamento estão em [DECISOES.md](DECISOES.md).
 
 **Pronto:** cadastros de clientes e produtos, busca por nome, vendas com total do dia, relatórios
 (vendas por dia, faturamento por produto e por cliente), manutenção (compactar e reindexar).
-**Ideia para depois:** portar para Free Pascal. A lista completa está nos [passos](DECISOES.md#passos).
+Também [roda no Linux](#rodar-no-linux), com o Free Pascal, a partir dos mesmos fontes.
 
 ## O que você precisa
 
@@ -230,6 +230,44 @@ Para trazer um arquivo de volta, copie para um disquete e use **Baixar** no pain
 
 A máquina continua rodando com a aba escondida: dá para deixar um teste demorado processando.
 
+## Rodar no Linux
+
+Os fontes são os mesmos do DOS, e os arquivos de dados também: uma base criada num abre no outro.
+Precisa do Free Pascal (testado com o 3.2.2) e de um terminal em UTF-8 com pelo menos 80 × 25.
+
+```bash
+sudo apt install fp-compiler
+```
+
+```bash
+linux/compila.sh
+```
+
+```bash
+linux/lojinha/lojinha
+```
+
+Os cadastros ficam em `linux/lojinha/lojdados`, e a configuração em `linux/lojinha/LOJINHA.CFG`.
+
+**Encher a base**, com as vendas de `dados/`. Leva menos de um segundo:
+
+```bash
+linux/lojinha/semeia dados/vendas1.csv 202610
+```
+
+```bash
+linux/lojinha/semeia dados/vendas2.csv 202611
+```
+
+**Trazer a base do DOS:** copie os arquivos de `C:\LOJDADOS` para `linux/lojinha/lojdados`, com os
+nomes em maiúsculas. No Linux a configuração já vem com `Pagina=850`. Se no DOS era 437, rode a
+Manutenção uma vez: a ordem alfabética dos índices muda.
+
+**Teclas:** as mesmas. Se o seu terminal usa F10 para o menu dele, Ctrl+S faz o papel de F10.
+
+**Testes:** `linux/testa.sh` roda todos; `linux/testa.sh t_bptree 5`, um caso só. São pulados os que
+dependem do DOS, como a queda de luz simulada, que desvia a INT 21h.
+
 ## O que ficou de fora, de propósito
 
 Este é um estudo de estruturas de dados numa máquina antiga, não um sistema para uma loja de verdade.
@@ -252,6 +290,7 @@ estudo basta o mínimo de cada coisa: cadastro, recuperação, registro dos fato
 | `testes/`, `exemplos/` | Programas de teste e de demonstração |
 | `dados/` | Dois meses de vendas em CSV, para encher a base |
 | `instala/` | Instalador e configuração inicial |
+| `linux/` | O que só o Linux usa: a tela e o teclado, a configuração e os scripts |
 | `medicoes/` | Medições de velocidade que embasaram decisões |
 | `pagina/` | A página do 286 |
 | `ferramentas/` | `disquete.sh` gera disquetes de 720 KB; `roda.js` roda um programa no emulador sem ninguém olhando (Node e Playwright) |

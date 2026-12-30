@@ -1,4 +1,5 @@
 unit BPTree;
+{$IFDEF FPC}{$MODE TP}{$PACKRECORDS 1}{$MINFPCONSTPREC 64}{$ENDIF}
 { B+Tree em disco: indice de chave (bytes de tamanho fixo) para um numero,
   em geral a posicao do registro no arquivo de dados. Chaves sem repeticao
   em TIndice, e com repeticao em TIndiceRepetido.

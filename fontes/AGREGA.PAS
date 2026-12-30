@@ -1,4 +1,5 @@
 unit Agrega;
+{$IFDEF FPC}{$MODE TP}{$PACKRECORDS 1}{$MINFPCONSTPREC 64}{$ENDIF}
 { Agrupamento (o "group by"), como um map-reduce sem paralelismo. Cada valor
   e combinado na hora com o do seu grupo, numa red-black. Quando a memoria
   acaba, os agregados parciais vao em ordem para o disco e a arvore recomeca;
@@ -59,7 +60,7 @@ begin
   Arv.Inicia(TamChave, TamValor);
   if Erro <> 0 then Exit;
   Arv.MaxNos := (Orcamento - TamBuf) div
-    (LongInt(Arv.TamNo) * Arv.NosPorBloco + 4) * Arv.NosPorBloco;
+    (LongInt(Arv.TamNo) * Arv.NosPorBloco + SizeOf(Pointer)) * Arv.NosPorBloco;
   if Arv.MaxNos = 0 then
     Arv.MaxNos := (Orcamento - TamBuf) div Arv.TamNo;
   if Arv.MaxNos < 1 then Anota(ErMemoria);

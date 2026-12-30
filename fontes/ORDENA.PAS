@@ -1,4 +1,5 @@
 unit Ordena;
+{$IFDEF FPC}{$MODE TP}{$PACKRECORDS 1}{$MINFPCONSTPREC 64}{$ENDIF}
 { Ordenacao de qualquer quantidade de registros de tamanho fixo. Se couber na
   memoria, termina ali mesmo, sem arquivo temporario. Registros iguais saem
   na ordem em que chegaram.
@@ -16,7 +17,7 @@ unit Ordena;
 
 interface
 
-uses Blocos;
+uses Maquina, Blocos;
 
 const
   MaxPedacos = 12;
@@ -63,22 +64,22 @@ begin
   if Erro <> 0 then Exit;
 
   { cada registro custa o seu tamanho e 2 ponteiros }
-  N := (Orcamento - TamBuf) div (LongInt(TamReg) + 8);
+  N := (Orcamento - TamBuf) div (LongInt(TamReg) + 2 * SizeOf(Pointer));
   if N > MaxRegsMemoria then N := MaxRegsMemoria;
   RegsPorPedaco := 60000 div TamReg;
   if N > LongInt(RegsPorPedaco) * MaxPedacos then
     N := LongInt(RegsPorPedaco) * MaxPedacos;
   { memoria picada: fica com o que cabe no maior pedaco livre }
-  if N > MaxAvail div (LongInt(TamReg) + 8) then
-    N := MaxAvail div (LongInt(TamReg) + 8);
+  if N > MaxAvail div (LongInt(TamReg) + 2 * SizeOf(Pointer)) then
+    N := MaxAvail div (LongInt(TamReg) + 2 * SizeOf(Pointer));
   if N < 2 then
   begin
     Anota(ErMemoria);
     Exit;
   end;
   MaxRegs := N;
-  GetMem(P, MaxRegs * 4);
-  GetMem(Aux, MaxRegs * 4);
+  GetMem(P, MaxRegs * SizeOf(Pointer));
+  GetMem(Aux, MaxRegs * SizeOf(Pointer));
   while N > 0 do
   begin
     if N < RegsPorPedaco then i := N else i := RegsPorPedaco;
@@ -184,8 +185,8 @@ begin
     if N < RegsPorPedaco then T := N else T := RegsPorPedaco;
     FreeMem(Pedacos[i], T * TamReg);
   end;
-  FreeMem(Aux, MaxRegs * 4);
-  FreeMem(P, MaxRegs * 4);
+  FreeMem(Aux, MaxRegs * SizeOf(Pointer));
+  FreeMem(P, MaxRegs * SizeOf(Pointer));
   P := nil;
 end;
 

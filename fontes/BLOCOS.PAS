@@ -1,4 +1,5 @@
 unit Blocos;
+{$IFDEF FPC}{$MODE TP}{$PACKRECORDS 1}{$MINFPCONSTPREC 64}{$ENDIF}
 { Motor comum da ordenacao externa e da agregacao: grava blocos ja ordenados
   num arquivo temporario e depois os intercala, em quantas passadas a memoria
   exigir. Quem usa e ORDENA.PAS e AGREGA.PAS.
@@ -8,6 +9,8 @@ unit Blocos;
 {$R-,S-,I-}
 
 interface
+
+uses Maquina;
 
 const
   { valores de Erro, alem dos codigos do Turbo Pascal }
@@ -32,7 +35,7 @@ type
     QtdBlocos, Passadas: Integer;   { para acompanhar }
     TamReg: Word;
     Orcamento: LongInt;             { memoria que pode usar, em bytes }
-    Temp: string[66];
+    Temp: TNomeArq;
 
     { interno }
     Arq: file;

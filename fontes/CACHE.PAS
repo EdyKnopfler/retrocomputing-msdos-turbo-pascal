@@ -1,4 +1,5 @@
 unit Cache;
+{$IFDEF FPC}{$MODE TP}{$PACKRECORDS 1}{$MINFPCONSTPREC 64}{$ENDIF}
 { Cache de paginas de um arquivo. Cada arquivo tem a sua instancia de TCache,
   com arquivo, memoria e estatisticas proprios.
 
@@ -26,7 +27,7 @@ unit Cache;
 
 interface
 
-uses RBTree;
+uses Maquina, RBTree;
 
 const
   { valores de Erro, alem dos codigos de erro do Turbo Pascal }
@@ -123,7 +124,11 @@ const
 
 function QuadroDe(P: PPagina): PQuadro;
 begin
+{$IFDEF FPC}
+  QuadroDe := PQuadro(PChar(P) - TamCabecalho);
+{$ELSE}
   QuadroDe := Ptr(Seg(P^), Ofs(P^) - TamCabecalho);
+{$ENDIF}
 end;
 
 function TCache.Abre(Nome: string; ATamPagina, AMaxPaginas: Word): Boolean;
@@ -140,7 +145,7 @@ begin
   ZeraEstatisticas;
   Onde.Inicia(SizeOf(LongInt), SizeOf(PQuadro));
 
-  if MaxAvail < LongInt(MaxPaginas) * 8 + 16 then
+  if MaxAvail < LongInt(MaxPaginas) * (SizeOf(Pointer) + 4) + 16 then
   begin
     Erro := ErSemMemoria;
     Exit;

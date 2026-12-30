@@ -1,4 +1,5 @@
 unit Lista;
+{$IFDEF FPC}{$MODE TP}{$PACKRECORDS 1}{$MINFPCONSTPREC 64}{$ENDIF}
 { Lista rolavel numa parte da tela. Cada item e uma linha de texto, do jeito
   que a subclasse quiser. So as linhas visiveis ficam na memoria: as outras a
   subclasse vai buscar, uma a uma, para cima ou para baixo.

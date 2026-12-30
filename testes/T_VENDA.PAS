@@ -1,13 +1,14 @@
 program T_Venda;
+{$IFDEF FPC}{$MODE TP}{$PACKRECORDS 1}{$MINFPCONSTPREC 64}{$ENDIF}
 { Testes das vendas: gravacao, total do dia, recuperacao de queda e a tela.
   Cria e apaga arquivos em C:\T_VEN. }
 {$I-}
 
-uses Crt, Testes, Roteiro, Collate, Tabela, Lista, Busca, Clientes, Produtos,
+uses Maquina, Crt, Testes, Roteiro, Collate, Tabela, Lista, Busca, Clientes, Produtos,
   Vendas, TelaVend;
 
 const
-  Pasta = 'C:\T_VEN\';
+  Pasta = Raiz + 'T_VEN' + Barra;
 
 type
   TRelogioFixo = object(TRelogio)
@@ -80,7 +81,7 @@ var
   P: TProduto;
   C: TCliente;
 begin
-  MkDir('C:\T_VEN');
+  MkDir(Raiz + 'T_VEN');
   if IOResult <> 0 then;
   ApagaTudo;
   Rot.Inicia;
@@ -123,7 +124,7 @@ begin
   Confere('fecha', TabC.Fecha);
   Confere('fecha', TabP.Fecha);
   ApagaTudo;
-  RmDir('C:\T_VEN');
+  RmDir(Raiz + 'T_VEN');
   if IOResult <> 0 then;
 end;
 
@@ -180,6 +181,7 @@ begin
   ConfereInt('meio centavo sobe', 1, ValorItem(1, 500));
   ConfereInt('abaixo de meio desce', 0, ValorItem(1, 499));
   ConfereInt('grande', 999999999, ValorItem(999999999, 1000));
+  ConfereInt('grande com fracao', 123456788, ValorItem(98765430, 1250));
   ConfereInt('nao cabe', -1, ValorItem(999999999, 9999999));
   ConfereTxt('fracao', '0,350', Quantidade(350));
   ConfereTxt('zeros', '1,005', Quantidade(1005));
@@ -445,17 +447,17 @@ var
   var
     X: string[12];
   begin
-    Str((MemL[$40:$6C] - T) * 54.9254 / Qtd: 0: 1, X);
+    Str((Tiques - T) * 54.9254 / Qtd: 0: 1, X);
     Nota(M + ': ' + X + ' ms');
   end;
 
 begin
   Abre;
-  T := MemL[$40:$6C];
+  T := Tiques;
   for i := 1 to N do Vende(5);
   Diz('venda de 5 itens, com a soma do dia', N);
   FechaVendas;
-  T := MemL[$40:$6C];
+  T := Tiques;
   AbreVendas;
   Confere('confere', Reg.Confere);
   Diz('conferir ao abrir', 1);
@@ -463,11 +465,11 @@ begin
   Apaga('DIAS.DAT');
   Apaga('DIAS.IDX');
   AbreVendas;
-  T := MemL[$40:$6C];
+  T := Tiques;
   Confere('confere', Reg.Confere);
   Diz('refazer os dias, por venda', N);
   ConfereTxt('igual', '300:150000', Dia('20261228'));
-  T := MemL[$40:$6C];
+  T := Tiques;
   for i := 1 to 20 do Confere('mes', Dias.DoMes('202612', D));
   Diz('total do mes, com 1 dia', 20);
   Encerra;

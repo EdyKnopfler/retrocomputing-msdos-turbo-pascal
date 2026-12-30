@@ -1,4 +1,5 @@
 unit Loja;
+{$IFDEF FPC}{$MODE TP}{$PACKRECORDS 1}{$MINFPCONSTPREC 64}{$ENDIF}
 { As tabelas da lojinha, abertas conforme a configuracao. Usada pelo programa e
   pelos utilitarios. }
 
@@ -60,7 +61,11 @@ end;
 procedure TLoja.Abre(ARelogio: PRelogio);
 begin
   Cfg.Inicia(PastaDoPrograma + 'LOJINHA.CFG');
+{$IFDEF FPC}
+  Pasta := Cfg.Texto('Dados', PastaDoPrograma + 'lojdados');
+{$ELSE}
   Pasta := Cfg.Texto('Dados', 'C:\LOJDADOS');
+{$ENDIF}
   PreparaPasta;
   Pasta := ComBarra(Pasta);
   Pagina := Cfg.Numero('Pagina', 437, 0, 65535);

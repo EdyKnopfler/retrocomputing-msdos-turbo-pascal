@@ -1,4 +1,5 @@
 program Relat;
+{$IFDEF FPC}{$MODE TP}{$PACKRECORDS 1}{$MINFPCONSTPREC 64}{$ENDIF}
 { Produtos mais vendidos, a partir de um CSV  "nome",codigo,valor
 
     RELAT vendas1.csv         usa toda a memoria livre
@@ -7,7 +8,7 @@ program Relat;
   Sao dois trabalhos encadeados: agrega por produto e ordena pelo total.
   Resultado completo em RELAT.TXT; os 10 primeiros, na tela. }
 
-uses RBTree, Blocos, Ordena, Agrega;
+uses Maquina, RBTree, Blocos, Ordena, Agrega;
 
 type
   TCodigo = array[1..4] of Char;
@@ -139,7 +140,7 @@ begin
   Reset(Entrada);
   Assign(Saida, 'RELAT.TXT');
   Rewrite(Saida);
-  T0 := MemL[$40:$6C];
+  T0 := Tiques;
 
   { as duas convivem na memoria: metade para cada uma }
   if Memoria = 0 then Memoria := MemoriaLivre;
@@ -158,7 +159,7 @@ begin
     '   Total: ', Ordem.Geral.Centavos / 100:0:2);
   WriteLn('Passadas no disco: agregacao ', Vendas.Passadas, ', ordenacao ',
     Ordem.Passadas);
-  WriteLn('Tempo: ', (MemL[$40:$6C] - T0) * 0.0549254:0:1, ' s');
+  WriteLn('Tempo: ', (Tiques - T0) * 0.0549254:0:1, ' s');
   Close(Entrada);
   Close(Saida);
 end.

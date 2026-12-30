@@ -1,4 +1,5 @@
 unit Chaves;
+{$IFDEF FPC}{$MODE TP}{$PACKRECORDS 1}{$MINFPCONSTPREC 64}{$ENDIF}
 { Comparacao de chaves: sequencias de N bytes, do mais para o menos
   significativo. Textos de tamanho fixo ja ordenam certo assim. }
 {$R-,S-}

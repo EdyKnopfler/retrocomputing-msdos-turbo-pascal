@@ -1,4 +1,5 @@
 unit Testes;
+{$IFDEF FPC}{$MODE TP}{$PACKRECORDS 1}{$MINFPCONSTPREC 64}{$ENDIF}
 { Mini framework de testes. Uso:
 
     Inicio('T_XXX');
@@ -10,6 +11,8 @@ unit Testes;
 {$S-}   { AoSair precisa funcionar mesmo depois de estouro de pilha }
 
 interface
+
+uses Maquina;
 
 type
   TCaso = procedure;
@@ -63,6 +66,9 @@ procedure Inicio(Programa: string);
 var
   Codigo: Integer;
 begin
+{$IFDEF FPC}
+  LimiteMemoria := 450000;          { como no DOS }
+{$ENDIF}
   Numero := 0;
   Rodados := 0;
   CasosRuins := 0;
@@ -88,9 +94,9 @@ begin
   Conferencias := 0;
   Falhas := 0;
   Inc(Rodados);
-  T := MemL[$40:$6C];               { relogio do BIOS, 18,2 por segundo }
+  T := Tiques;               { relogio do BIOS, 18,2 por segundo }
   P;
-  T := MemL[$40:$6C] - T;
+  T := Tiques - T;
   Str(Conferencias, C);
   Str(T * 0.0549254:0:1, S);
   if Falhas = 0 then

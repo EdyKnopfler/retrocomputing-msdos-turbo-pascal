@@ -1,4 +1,5 @@
 unit Campos;
+{$IFDEF FPC}{$MODE TP}{$PACKRECORDS 1}{$MINFPCONSTPREC 64}{$ENDIF}
 { Um campo de tela: guarda o texto, desenha e trata as teclas de edicao. Quem
   passa de um campo para outro e o TFormulario.
 

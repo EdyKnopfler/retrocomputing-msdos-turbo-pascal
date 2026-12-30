@@ -1,4 +1,5 @@
 unit Digitos;
+{$IFDEF FPC}{$MODE TP}{$PACKRECORDS 1}{$MINFPCONSTPREC 64}{$ENDIF}
 { Digitos verificadores. S tem so numeros. }
 
 interface

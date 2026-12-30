@@ -1,4 +1,5 @@
 unit Relator;
+{$IFDEF FPC}{$MODE TP}{$PACKRECORDS 1}{$MINFPCONSTPREC 64}{$ENDIF}
 { Relatorios de um mes em arquivo texto, XXAAAAMM.TXT, onde XX e a sigla do
   relatorio. TRelatorio cuida do arquivo; a subclasse diz a sigla e o titulo, e
   escreve as linhas em F. }
@@ -6,7 +7,7 @@ unit Relator;
 
 interface
 
-uses Produtos, Vendas, Agrega, Ordena;
+uses Maquina, Produtos, Vendas, Agrega, Ordena;
 
 type
   TSigla = string[2];
@@ -14,12 +15,12 @@ type
   PRelatorio = ^TRelatorio;
   TRelatorio = object
     Erro: Integer;                  { do ultimo Gera; 0 = nenhum }
-    Arquivo: string[79];            { que o ultimo Gera criou }
+    Arquivo: TNomeArq;            { que o ultimo Gera criou }
     Linhas: LongInt;                { de dados; a subclasse conta }
     Vendas, Total: LongInt;         { do mes; idem }
 
     { interno }
-    Pasta: string[66];
+    Pasta: TNomeArq;
     F: Text;
     Buf: array[1..2048] of Char;
 

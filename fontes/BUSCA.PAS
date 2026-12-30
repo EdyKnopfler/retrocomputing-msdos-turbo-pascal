@@ -1,4 +1,5 @@
 unit Busca;
+{$IFDEF FPC}{$MODE TP}{$PACKRECORDS 1}{$MINFPCONSTPREC 64}{$ENDIF}
 { Busca por texto: digita o comeco, aparece a lista dos que combinam, e a
   escolha abre no cadastro. }
 {$R-,S-}

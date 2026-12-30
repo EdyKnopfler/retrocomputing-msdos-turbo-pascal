@@ -1,4 +1,5 @@
 unit RBTree;
+{$IFDEF FPC}{$MODE TP}{$PACKRECORDS 1}{$MINFPCONSTPREC 64}{$ENDIF}
 { Arvore red-black em memoria: mapa ordenado de chave para valor.
 
   Chave e valor sao blocos de bytes de tamanho fixo, definidos em Inicia.
@@ -18,6 +19,8 @@ unit RBTree;
 {$R-,S-}
 
 interface
+
+uses Maquina;
 
 type
   PNo = ^TNo;
@@ -78,7 +81,7 @@ implementation
 uses Chaves;
 
 const
-  TamCabecalho = 14;                { TNo sem os Dados }
+  TamCabecalho = SizeOf(TNo) - 1;   { TNo sem os Dados }
   TamBloco = 1024;
 
 function EhVermelho(N: PNo): Boolean;

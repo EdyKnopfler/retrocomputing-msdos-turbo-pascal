@@ -37,7 +37,7 @@ Cada etapa termina com testes que rodam sozinhos e gravam o resultado em texto.
   - [ ] Fechamento do mês (opcional: só faria falta para somar muitos meses)
 - [ ] Portar para Free Pascal
   - [ ] Windows
-  - [ ] Linux
+  - [x] Linux
   - [ ] Mac (por conta de quem pegar o código!)
 
 ## Como retomar
@@ -268,18 +268,24 @@ principalmente mover registros e calcular posições.
 - `Real` guarda uns 11 dígitos: não serve para montar EAN de 13.
 - `TVenda(Buf^[i])` não compila (erro 61: tamanhos diferentes); usar `Move` ou parâmetro `var`.
 
-## Porte para Free Pascal (anotado em 2026-12-27, para depois dos relatórios)
+## Porte para Free Pascal (Linux, 2026-12-30)
 
-Levantamento só de leitura; nada compilado ainda. Ideia: fontes únicos, com `{$IFDEF FPC}` onde
-for preciso, e o modo `-Mtp`.
-
-- `DISCO.PAS`: gravação forçada pelo DOS; trocar por `fsync` ou `FlushFileBuffers`.
-- `MemAvail`/`MaxAvail` não existem mais: `CACHE`, `RBTREE`, `BLOCOS`, `ORDENA`, `TABELA`.
-- `CACHE.PAS`: uma conta de ponteiro com `Seg`/`Ofs`. `FORMULAR.PAS`: cursor pela INT 10h.
-- `CONFIG.PAS`, `LOJINHA.PAS`: `\` e `C:\`.
-- `TESTES.PAS` e testes: relógio do BIOS e leitura da tela em `B800` (a parte mais trabalhosa).
-- Conferir tamanho de `Integer` e alinhamento dos registros. Prova: o `CLIENTE.DAT` do 286 abre
-  no Linux, e vice-versa. Acentos: terminal em UTF-8, dados em um byte por letra.
+- Fontes únicos. Toda unit começa com uma linha de `{$IFDEF FPC}`, que o Turbo Pascal pula:
+  `{$MODE TP}` (`Integer` de 16 bits), `{$PACKRECORDS 1}` (registros sem buracos) e
+  `{$MINFPCONSTPREC 64}`.
+- A última veio de um erro de verdade, achado pelos testes: no x86_64, `1.0 * Preco * Milesimos` era
+  feito em `Single`, com uns 7 dígitos, e valores altos saíam errados.
+- `MAQUINA.PAS` junta o que depende do sistema: relógio, barra dos caminhos, memória livre. Sem
+  `MemAvail` no Free Pascal, a memória é um limite nosso: 32 MB, ou 450.000 bytes nos testes, para
+  os casos de pouca memória continuarem valendo.
+- `linux/crt.pas` substitui a `Crt` do Free Pascal: traduz a página 850 para UTF-8 e guarda a tela
+  80 × 25 num vetor, que os testes conferem no lugar da memória de vídeo.
+- `DISCO.PAS` usa `fsync`.
+- Prova: semear os dois meses no Linux gera os mesmos 10 arquivos que o 286, byte a byte. Abrindo a
+  base do 286 no Linux, os relatórios de faturamento só diferem no fim de linha.
+- Pulados no Linux: a queda de luz simulada (2 casos, desviam a INT 21h) e as duas formas de forçar o
+  disco.
+- Windows: nada testado. Falta a tela e o teclado, e trocar o `fsync` por `FlushFileBuffers`.
 
 ## Vendas (`fontes/VENDAS.PAS` e `TELAVEND.PAS`, 2026-12-28)
 

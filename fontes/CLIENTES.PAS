@@ -1,4 +1,5 @@
 unit Clientes;
+{$IFDEF FPC}{$MODE TP}{$PACKRECORDS 1}{$MINFPCONSTPREC 64}{$ENDIF}
 { Tabela, tela de cadastro e lista de clientes. }
 
 interface

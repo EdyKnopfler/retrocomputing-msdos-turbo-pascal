@@ -1,8 +1,9 @@
 program Lojinha;
+{$IFDEF FPC}{$MODE TP}{$PACKRECORDS 1}{$MINFPCONSTPREC 64}{$ENDIF}
 { Sistema de controle de lojinha. Configuracao em LOJINHA.CFG, na pasta do
   programa; os cadastros ficam na pasta indicada la. }
 
-uses Crt, Teclado, Tabela, Cadastro, Lista, Busca, Clientes, Produtos, Vendas,
+uses Crt, Config, Teclado, Tabela, Cadastro, Lista, Busca, Clientes, Produtos, Vendas,
   TelaVend, Loja, Relator, TelaRel;
 
 var
@@ -78,7 +79,7 @@ begin
   WriteLn('  9. Manutencao');
   WriteLn('  0. Sair');
   GotoXY(2, 25);
-  Write('Cadastros em ', L.Pasta);
+  Write('Cadastros em ', Encurta(L.Pasta, 60));
   GotoXY(1, 14);
   WriteLn;
   TextColor(Yellow);

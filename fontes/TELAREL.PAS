@@ -1,10 +1,11 @@
 unit TelaRel;
+{$IFDEF FPC}{$MODE TP}{$PACKRECORDS 1}{$MINFPCONSTPREC 64}{$ENDIF}
 { Tela que pede o mes e gera um relatorio em arquivo }
 {$R-,S-}
 
 interface
 
-uses Teclado, Campos, Formular, Vendas, Relator;
+uses Maquina, Teclado, Campos, Formular, Vendas, Relator;
 
 type
   TTelaRelatorio = object
@@ -22,7 +23,7 @@ type
 
 implementation
 
-uses Crt, Cadastro;
+uses Crt, Config, Cadastro;
 
 constructor TTelaRelatorio.Inicia(ATeclas: PTeclado; ARel: PRelatorio;
                                   ARelogio: PRelogio);
@@ -54,7 +55,7 @@ begin
     GotoXY(1, LinhaCodigo + 3);
     ClrEol;
     if Mes.Texto = '' then Mes.Texto := Copy(D, 5, 2) + Copy(D, 1, 4);
-    T := MemL[$40:$6C];
+    T := Tiques;
     Form.Mensagem('Gerando...');
     if (Length(Mes.Texto) < 6) or (Copy(Mes.Texto, 1, 2) < '01')
       or (Copy(Mes.Texto, 1, 2) > '12') then
@@ -65,8 +66,8 @@ begin
       GotoXY(2, LinhaCodigo + 2);
       Write(Mes.Visivel, ': ', S, ' venda(s), ', Centavos(Rel^.Total));
       GotoXY(2, LinhaCodigo + 3);
-      Write('Arquivo: ', Rel^.Arquivo);
-      Str((MemL[$40:$6C] - T) / 18.2065: 0: 1, S);
+      Write('Arquivo: ', Encurta(Rel^.Arquivo, 68));
+      Str((Tiques - T) / 18.2065: 0: 1, S);
       Aviso := 'Relatorio gerado em ' + S + ' s';
     end
     else if Rel^.Erro = 0 then Aviso := 'Nenhuma venda nesse mes'

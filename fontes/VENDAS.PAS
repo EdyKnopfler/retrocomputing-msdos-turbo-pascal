@@ -1,4 +1,5 @@
 unit Vendas;
+{$IFDEF FPC}{$MODE TP}{$PACKRECORDS 1}{$MINFPCONSTPREC 64}{$ENDIF}
 { Registro das vendas. Cada mes tem um arquivo, VAAAAMM.DAT, que so cresce: um
   registro por item, com tudo copiado (nomes, preco do momento). Ele e a
   verdade; o total de cada dia, em DIAS, e derivado dele.
@@ -11,7 +12,7 @@ unit Vendas;
 
 interface
 
-uses BPTree, Tabela, Clientes, Produtos;
+uses Maquina, BPTree, Tabela, Clientes, Produtos;
 
 const
   MaxItens = 200;                   { por venda }
@@ -87,7 +88,7 @@ type
     Relogio: PRelogio;
 
     { interno }
-    Pasta: string[66];
+    Pasta: TNomeArq;
     Mes: TMes;                      { do arquivo aberto; '' = nenhum }
     F: file;
     Linhas: LongInt;
@@ -624,6 +625,9 @@ begin
     if not SomaPendentes then Exit;
     FindNext(Busca);
   end;
+{$IFDEF FPC}
+  FindClose(Busca);
+{$ENDIF}
   Confere := True;
 end;
 

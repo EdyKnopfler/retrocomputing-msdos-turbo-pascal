@@ -1,10 +1,11 @@
 program T_Tabela;
+{$IFDEF FPC}{$MODE TP}{$PACKRECORDS 1}{$MINFPCONSTPREC 64}{$ENDIF}
 { Testes do arquivo de registros com indice. Cria e apaga C:\T_CLI.* e
   C:\T_PRO.*. As duas subclasses guardam a chave e a marca de excluido em
   lugares e formatos diferentes, de proposito. }
 {$I-}
 
-uses Testes, Chaves, Collate, BPTree, Tabela;
+uses Maquina, Testes, Chaves, Collate, BPTree, Tabela;
 
 type
   TCpf = array[1..11] of Char;
@@ -71,9 +72,9 @@ type
 const
   PorNome = 1;
   PorCidade = 2;
-  ArqPes = 'C:\T_PES';
-  ArqCli = 'C:\T_CLI';
-  ArqPro = 'C:\T_PRO';
+  ArqPes = Raiz + 'T_PES';
+  ArqCli = Raiz + 'T_CLI';
+  ArqPro = Raiz + 'T_PRO';
 
 var
   Cli: TClientes;
@@ -859,7 +860,7 @@ var
   var
     X: string[12];
   begin
-    Str((MemL[$40:$6C] - T) * 54.9254 / Qtd:0:2, X);
+    Str((Tiques - T) * 54.9254 / Qtd:0:2, X);
     Nota(M + ': ' + X + ' ms por registro');
   end;
 
@@ -867,7 +868,7 @@ begin
   ApagaTudo;
   Pes.Inicia(True, @Pes.Texto);
   Confere('abre', Pes.Abre);
-  T := MemL[$40:$6C];
+  T := Tiques;
   for i := 1 to 500 do
   begin
     Str(LongInt(i) * 377 mod 503 + 1000, S);
@@ -875,13 +876,13 @@ begin
       Confere('insere', False);
   end;
   Diz('cadastrar com 2 secundarios', 500);
-  T := MemL[$40:$6C];
+  T := Tiques;
   Confere('inicio', Pes.InicioPor(PorNome, C));
   i := 0;
   while Pes.ProximoPor(PorNome, C, P) do Inc(i);
   Diz('listar por nome', 500);
   ConfereInt('todos', 500, i);
-  T := MemL[$40:$6C];
+  T := Tiques;
   Confere('reindexa', Pes.Reindexa);
   Diz('reindexar os 3 indices', 500);
   Confere('fecha', Pes.Fecha);
@@ -899,27 +900,27 @@ var
   var
     X: string[12];
   begin
-    Str((MemL[$40:$6C] - T) * 54.9254 / Qtd:0:2, X);
+    Str((Tiques - T) * 54.9254 / Qtd:0:2, X);
     Nota(M + ': ' + X + ' ms por registro');
   end;
 
 begin
   Cria;
-  T := MemL[$40:$6C];
+  T := Tiques;
   for i := 1 to N do
     if not Poe(LongInt(i) * 377 mod 1009) then Confere('insere', False);
   Diz('cadastrar', N);
-  T := MemL[$40:$6C];
+  T := Tiques;
   for i := 1 to 500 do
     if NomeDe(LongInt(i) * 377 mod 1009) = '' then Confere('acha', False);
   Diz('achar', 500);
-  T := MemL[$40:$6C];
+  T := Tiques;
   Confere('reindexa', Cli.Reindexa);
   Diz('reindexar', N);
   for i := 1 to N do
     if Odd(i) then
       if not Tira(LongInt(i) * 377 mod 1009) then Confere('exclui', False);
-  T := MemL[$40:$6C];
+  T := Tiques;
   Confere('compacta', Cli.Compacta);
   Diz('compactar, com metade excluida', N);
   Encerra;

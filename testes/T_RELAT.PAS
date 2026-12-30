@@ -1,13 +1,14 @@
 program T_Relat;
+{$IFDEF FPC}{$MODE TP}{$PACKRECORDS 1}{$MINFPCONSTPREC 64}{$ENDIF}
 { Testes dos relatorios em arquivo e da tela deles. Cria e apaga arquivos em
   C:\T_REL. }
 {$I-}
 
-uses Crt, Testes, Roteiro, Tabela, Clientes, Produtos, Vendas, Relator,
+uses Maquina, Crt, Testes, Roteiro, Tabela, Clientes, Produtos, Vendas, Relator,
   TelaRel;
 
 const
-  Pasta = 'C:\T_REL\';
+  Pasta = Raiz + 'T_REL' + Barra;
 
 type
   TRelogioFixo = object(TRelogio)
@@ -64,7 +65,7 @@ end;
 { Fora de ordem, e com os meses vizinhos }
 procedure Abre;
 begin
-  MkDir('C:\T_REL');
+  MkDir(Raiz + 'T_REL');
   if IOResult <> 0 then;
   ApagaTudo;
   Dias.Inicia(Pasta, 8);
@@ -84,7 +85,7 @@ procedure Encerra;
 begin
   Confere('fecha', Dias.Fecha);
   ApagaTudo;
-  RmDir('C:\T_REL');
+  RmDir(Raiz + 'T_REL');
   if IOResult <> 0 then;
 end;
 
@@ -133,9 +134,9 @@ begin
   Assign(F, Pasta + 'VD202612.TXT');
   Reset(F);
   ConfereInt('nao deixa arquivo', 2, IOResult);
-  PorDia.Inicia('C:\NAOTEM\', @Dias);
+  PorDia.Inicia(Raiz + 'NAOTEM' + Barra, @Dias);
   Confere('pasta que nao existe', not PorDia.Gera('202610'));
-  ConfereInt('motivo', 3, PorDia.Erro);
+  ConfereInt('motivo', ErSemPasta, PorDia.Erro);
   Encerra;
 end;
 
@@ -155,7 +156,8 @@ begin
   Tela.Executa;
   Confere('saiu com o roteiro', Rot.Certo);
   ConfereTxt('total', '10/2026: 299 venda(s), 147734,73', NaTela(2, 6, 32));
-  ConfereTxt('arquivo', 'Arquivo: C:\T_REL\VD202610.TXT', NaTela(2, 7, 30));
+  ConfereTxt('arquivo', 'Arquivo: ' + Pasta + 'VD202610.TXT',
+    NaTela(2, 7, 21 + Length(Pasta)));
   ClrScr;
   Encerra;
 end;
