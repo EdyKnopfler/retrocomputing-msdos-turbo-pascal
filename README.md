@@ -316,7 +316,7 @@ estudo basta o mínimo de cada coisa: cadastro, recuperação, registro dos fato
 | `linux/` | O que só o Linux usa: a tela e o teclado, a configuração e os scripts |
 | `medicoes/` | Medições de velocidade que embasaram decisões |
 | `pagina/` | A página do 286 |
-| `ferramentas/` | `disquete.sh` gera disquetes de 720 KB; `roda.js` roda um programa no emulador sem ninguém olhando (Node e Playwright) |
+| `ferramentas/` | `disquete.sh` gera disquetes de 720 KB; `roda.js` roda um programa no emulador sem ninguém olhando (Node e Playwright; `npm install` nessa pasta) |
 
 ## Créditos
 

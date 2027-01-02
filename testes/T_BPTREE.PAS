@@ -819,7 +819,7 @@ var
     X: string[12];
   begin
     Str((Agora - T) * 54.9254 / Qtd:0:2, X);
-    Nota(M + ': ' + X + ' ms');
+    NotaTempo(M + ': ' + X + ' ms');
   end;
 
   procedure Monta(K: LongInt);

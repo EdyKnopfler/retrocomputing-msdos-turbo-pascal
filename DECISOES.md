@@ -1,4 +1,4 @@
-# Lojinha em Turbo Pascal 5.5: decisões e ponto de retomada
+# Lojinha em Turbo Pascal 5.5: decisões
 
 Iniciado em 2026-12-25.
 
@@ -42,19 +42,7 @@ Cada etapa termina com testes que rodam sozinhos e gravam o resultado em texto.
 
 ## Como retomar
 
-- `fontes/`: units do sistema. `testes/`: um programa `T_*.PAS` por módulo.
-- Disquete: `ferramentas/disquete.sh saida.img fontes/*.PAS testes/*`
-- No 286, com o disquete em B: `testa t_rb` compila e roda todos os casos;
-  `testa t_rb 5` roda só o quinto. O resultado também fica em `T_RB.LOG`.
-
-Ciclo de trabalho: o usuário dá o objetivo de cada etapa, os dois planejam e o
-Claude implementa. O Claude edita e gera imagens de disquete; o usuário roda na
-página do 286 (PCjs) e devolve disquete ou captura. O Claude também compila e
-testa sozinho com `ferramentas/roda.js`.
-- Entrega ao usuário: um disquete só, sempre `testes.img`, com tudo; cada um substitui o
-  anterior. Junto, dizer quais testes rodar: o novo e os das units que mudaram.
-- O usuário copia o disquete para `C:\BUILD` e compila lá. Os CSVs de vendas (`dados/`) estão em
-  `C:\LOJDADOS` (foram uma vez, em disquete próprio): não mandar mais nos discos de fontes.
+O ciclo de trabalho, os testes e as regras dos fontes estão no [CLAUDE.md](CLAUDE.md).
 
 ## Ambiente
 
@@ -62,7 +50,6 @@ testa sozinho com `ferramentas/roda.js`.
   `assets/`, fora do git). ROMs, DOS, Turbo Pascal e imagens de HD nunca vão para o repositório.
 - 286, 1 MB, HD de 20 MB, PC DOS 3.30, Turbo Pascal 5.5 em `C:\TP`.
 - Programa pequeno: 572 KB livres. O DOS 3.3 não tem HMA.
-- Fontes em ASCII puro com CRLF; nomes 8.3.
 
 ## Decisões
 

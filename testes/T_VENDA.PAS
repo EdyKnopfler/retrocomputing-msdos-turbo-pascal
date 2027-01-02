@@ -448,7 +448,7 @@ var
     X: string[12];
   begin
     Str((Tiques - T) * 54.9254 / Qtd: 0: 1, X);
-    Nota(M + ': ' + X + ' ms');
+    NotaTempo(M + ': ' + X + ' ms');
   end;
 
 begin

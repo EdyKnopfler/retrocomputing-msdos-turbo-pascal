@@ -1,0 +1,12 @@
+{
+  "name": "lojinha-ferramentas",
+  "private": true,
+  "description": "roda.js: compila e executa um programa no Turbo Pascal 5.5 dentro da pagina do 286",
+  "license": "MIT",
+  "scripts": {
+    "roda": "node roda.js"
+  },
+  "dependencies": {
+    "playwright": "^1.66.1"
+  }
+}

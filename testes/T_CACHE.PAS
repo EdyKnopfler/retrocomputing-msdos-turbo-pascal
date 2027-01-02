@@ -605,7 +605,7 @@ var
     X: string[12];
   begin
     Str(T * 54.9254 / N:0:2, X);
-    Nota(S + ': ' + X + ' ms');
+    NotaTempo(S + ': ' + X + ' ms');
   end;
 
 var

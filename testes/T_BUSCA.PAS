@@ -263,7 +263,7 @@ var
     X: string[12];
   begin
     Str((Ticks - Desde) * 54.9254 / Qtd: 0: 0, X);
-    Nota(M + ': ' + X + ' ms');
+    NotaTempo(M + ': ' + X + ' ms');
   end;
 
 begin

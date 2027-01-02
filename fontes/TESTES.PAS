@@ -23,6 +23,9 @@ procedure Confere(Descricao: string; Ok: Boolean);
 procedure ConfereInt(Descricao: string; Esperado, Obtido: LongInt);
 procedure ConfereTxt(Descricao, Esperado, Obtido: string);
 procedure Nota(S: string);          { informacao, sem conferir nada }
+{ Uma medicao de tempo. So no DOS: no Linux o relogio dos testes anda de
+  55 em 55 ms, como o do PC, e quase tudo sairia 0 }
+procedure NotaTempo(S: string);
 procedure Fim;
 
 implementation
@@ -142,6 +145,13 @@ end;
 procedure Nota(S: string);
 begin
   Linha('  . ' + S);
+end;
+
+procedure NotaTempo(S: string);
+begin
+{$IFNDEF FPC}
+  Nota(S);
+{$ENDIF}
 end;
 
 procedure Fim;

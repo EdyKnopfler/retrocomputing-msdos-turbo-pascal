@@ -1007,7 +1007,7 @@ var
     X: string[12];
   begin
     Str((Tiques - T) * 54.9254 / Qtd:0:2, X);
-    Nota(M + ': ' + X + ' ms por registro');
+    NotaTempo(M + ': ' + X + ' ms por registro');
   end;
 
 begin
@@ -1047,7 +1047,7 @@ var
     X: string[12];
   begin
     Str((Tiques - T) * 54.9254 / Qtd:0:2, X);
-    Nota(M + ': ' + X + ' ms por registro');
+    NotaTempo(M + ': ' + X + ' ms por registro');
   end;
 
 begin
