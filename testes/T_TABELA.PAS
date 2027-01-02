@@ -5,7 +5,7 @@ program T_Tabela;
   lugares e formatos diferentes, de proposito. }
 {$I-}
 
-uses Maquina, Testes, Chaves, Collate, BPTree, Tabela;
+uses Maquina, Testes, Queda, Chaves, Collate, BPTree, Tabela;
 
 type
   TCpf = array[1..11] of Char;
@@ -264,10 +264,29 @@ begin
   if IOResult <> 0 then;
 end;
 
+function ExisteArq(Nome: string): Boolean;
+var
+  F: file;
+begin
+  Assign(F, Nome);
+  Reset(F, 1);
+  ExisteArq := IOResult = 0;
+  Close(F);
+  if IOResult <> 0 then;
+end;
+
+{ O que sobra de uma compactacao interrompida }
+function SobrouTroca: Boolean;
+begin
+  SobrouTroca := ExisteArq(ArqCli + '.NOV') or ExisteArq(ArqCli + '.ANT');
+end;
+
 procedure ApagaTudo;
 begin
   Apaga(ArqCli + '.DAT');
   Apaga(ArqCli + '.IDX');
+  Apaga(ArqCli + '.NOV');
+  Apaga(ArqCli + '.ANT');
   Apaga(ArqPro + '.DAT');
   Apaga(ArqPro + '.IDX');
   Apaga(ArqPes + '.DAT');
@@ -534,9 +553,9 @@ begin
   ApagaTudo;
 end;
 
-{ Como fica o arquivo se a luz cair antes do corte: 1, 3 e 4 ja desceram, e
-  as copias antigas do 3 e do 4 continuam no fim }
-procedure CompactaInterrompida;
+{ Registros em dobro no arquivo (a primeira compactacao, no proprio arquivo,
+  os deixava numa queda): 1, 3 e 4, e copias antigas do 3 e do 4 no fim }
+procedure RegistrosEmDobro;
 const
   Ordem: array[1..5] of Integer = (1, 3, 4, 3, 4);
 var
@@ -564,6 +583,134 @@ begin
   ConfereTxt('3', 'Cliente 3', NomeDe(3));
   ConfereTxt('4', 'Cliente 4', NomeDe(4));
   Encerra;
+end;
+
+{ Compacta uma tabela de 40 com a luz caindo em cada uma das gravacoes, da
+  primeira ate a que deixa terminar. Depois de cada queda, reabre, reindexa
+  se pedir, e confere que nenhum registro valido sumiu }
+{$IFDEF FPC}
+procedure QuedaNaCompactacao;
+begin
+  Nota('pulado: a queda simulada so existe no DOS');
+end;
+{$ELSE}
+function ExcluidoNoPadrao(Padrao, K: Integer): Boolean;
+begin
+  if Padrao = 1 then ExcluidoNoPadrao := K = 1
+  else ExcluidoNoPadrao := K mod 3 = 0;
+end;
+
+procedure CompactaCaindo(Padrao: Integer; Descricao: string);
+const
+  Total = 40;
+var
+  F: file of TCliente;
+  C: TCliente;
+  K, N, Perdidos, Ruins: Integer;
+  Compactou: Boolean;
+  S, T: string[10];
+begin
+  N := 0;
+  Ruins := 0;
+  repeat
+    ApagaTudo;
+    Assign(F, ArqCli + '.DAT');
+    Rewrite(F);
+    for K := 1 to Total do
+    begin
+      Cliente(K, C);
+      C.Excluido := ExcluidoNoPadrao(Padrao, K);
+      Write(F, C);
+    end;
+    Close(F);
+    Cli.Inicia;
+    Confere(Descricao + ': abre', Cli.Abre);
+    ComecaQueda(N);
+    Compactou := Cli.Compacta;
+    { a maquina morre: fecha com as gravacoes ainda recusadas, e so vale o
+      que chegou ao DOS }
+    if Cli.Fecha then;
+    if TerminaQueda = 0 then;
+    Cli.Inicia;
+    Confere(Descricao + ': reabre', Cli.Abre);
+    if Cli.PrecisaReindexar then Confere(Descricao + ': reindexa', Cli.Reindexa);
+    Perdidos := 0;
+    for K := 1 to Total do
+      if not ExcluidoNoPadrao(Padrao, K) then
+      begin
+        Cliente(K, C);
+        if NomeDe(K) <> C.Nome then Inc(Perdidos);
+      end;
+    if Perdidos > 0 then Inc(Ruins);
+    Str(N, S);
+    Confere(Descricao + ': sem sobra da troca, queda ' + S, not SobrouTroca);
+    ConfereInt(Descricao + ': perdidos na queda ' + S, 0, Perdidos);
+    Encerra;
+    Inc(N);
+  until Compactou or (N > 400);
+  Confere(Descricao + ': uma hora completa', Compactou);
+  Str(N - 1, S);
+  Str(Ruins, T);
+  Nota(Descricao + ': ' + S + ' gravacoes, ' + T + ' quedas com perda');
+end;
+
+procedure QuedaNaCompactacao;
+begin
+  CompactaCaindo(1, 'primeiro excluido');
+  CompactaCaindo(2, 'um em cada tres');
+end;
+{$ENDIF}
+
+{ Grava crus os clientes De a Ate }
+procedure GravaClientes(Arq: string; De, Ate: Integer);
+var
+  F: file of TCliente;
+  C: TCliente;
+  K: Integer;
+begin
+  Assign(F, Arq);
+  Rewrite(F);
+  for K := De to Ate do
+  begin
+    Cliente(K, C);
+    Write(F, C);
+  end;
+  Close(F);
+end;
+
+{ Abre a tabela, que deve arrumar a sobra da troca, e confere quantos ficaram
+  e qual e o ultimo }
+procedure ArrumaEConfere(Descricao: string; Ficam: Integer);
+var
+  S: string[6];
+begin
+  Cli.Inicia;
+  Confere(Descricao + ': abre', Cli.Abre);
+  Confere(Descricao + ': sem sobra', not SobrouTroca);
+  if Cli.PrecisaReindexar then Confere(Descricao + ': reindexa', Cli.Reindexa);
+  ConfereInt(Descricao + ': ficam', Ficam, Cli.Dados.NumPaginas);
+  Str(Ficam, S);
+  ConfereTxt(Descricao + ': o ultimo', 'Cliente ' + S, NomeDe(Ficam));
+  ConfereTxt(Descricao + ': e nada alem', '', NomeDe(Ficam + 1));
+  Encerra;
+end;
+
+{ Cada jeito que uma queda pode deixar os arquivos da troca. O original tem
+  5 clientes, e a copia, 3 }
+procedure TrocaInterrompida;
+begin
+  ApagaTudo;
+  GravaClientes(ArqCli + '.DAT', 1, 5);
+  GravaClientes(ArqCli + '.NOV', 1, 2);
+  ArrumaEConfere('caiu na copia: volta o original', 5);
+
+  GravaClientes(ArqCli + '.ANT', 1, 5);
+  GravaClientes(ArqCli + '.NOV', 1, 3);
+  ArrumaEConfere('caiu entre as trocas: volta o original', 5);
+
+  GravaClientes(ArqCli + '.DAT', 1, 3);
+  GravaClientes(ArqCli + '.ANT', 1, 5);
+  ArrumaEConfere('caiu antes de apagar o antigo: fica a copia', 3);
 end;
 
 procedure DuasTabelas;
@@ -936,7 +1083,9 @@ begin
   Caso('indice perdido: reindexa', SemIndice);
   Caso('queda entre dados e indice', QuedaEntreOsDois);
   Caso('compacta', CompactaTudo);
-  Caso('compactacao interrompida', CompactaInterrompida);
+  Caso('registros em dobro', RegistrosEmDobro);
+  Caso('queda de luz na compactacao', QuedaNaCompactacao);
+  Caso('troca interrompida', TrocaInterrompida);
   Caso('duas tabelas', DuasTabelas);
   Caso('busca por nome e cidade', BuscaPorNome);
   Caso('forma canonica do texto', FormaCanonica);

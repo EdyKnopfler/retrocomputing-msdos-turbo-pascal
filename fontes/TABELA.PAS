@@ -49,8 +49,9 @@ unit Tabela;
   com o erro 211.
 
   O .DAT tem so os registros, crus. O espaco dos excluidos so volta com
-  Compacta, para rodar com o sistema fora de operacao. Dados vao para o disco antes do indice: se a luz cair entre
-  os dois, Reindexa acerta. }
+  Compacta, para rodar com o sistema fora de operacao; ela passa por um .NOV
+  e um .ANT, que Abre arruma se uma queda os deixar. Dados vao para o disco
+  antes do indice: se a luz cair entre os dois, Reindexa acerta. }
 {$R-,S-,I-}
 
 interface
@@ -100,7 +101,8 @@ type
     function Abre: Boolean;
     function Fecha: Boolean;
     function Reindexa: Boolean;
-    function Compacta: Boolean;     { tira os excluidos e reindexa }
+    { Tira os excluidos, por um arquivo novo, e reindexa }
+    function Compacta: Boolean;
     { Muitas alteracoes seguidas, sem esperar o disco a cada uma. Queda no
       meio obriga a reindexar. Chame TerminaLote mesmo depois de um erro }
     function ComecaLote: Boolean;
@@ -146,11 +148,14 @@ type
     function Vale(var R): Boolean;
     function LePor(N: Integer; var C: TCursor; var Pos: LongInt;
                    var R): Boolean;
+    function CopiaValidos(Novo: string; var Ficam: LongInt): Boolean;
+    function Troca: Integer;
+    function ArrumaTroca: Boolean;
   end;
 
 implementation
 
-uses Chaves;
+uses Chaves, Disco;
 
 type
   TChave = array[0..MaxTamChave - 1] of Byte;
@@ -164,6 +169,25 @@ begin
   Existe := IOResult = 0;
   Close(F);
   if IOResult <> 0 then;
+end;
+
+{ Devolvem 0 ou o codigo de erro }
+function Renomeia(De, Para: string): Integer;
+var
+  F: file;
+begin
+  Assign(F, De);
+  Rename(F, Para);
+  Renomeia := IOResult;
+end;
+
+function ApagaArq(Nome: string): Integer;
+var
+  F: file;
+begin
+  Assign(F, Nome);
+  Erase(F);
+  ApagaArq := IOResult;
 end;
 
 constructor TTabela.Inicia(ANome: string; ATamReg, ATamChave,
@@ -254,6 +278,11 @@ begin
   PegaChave(Reg^, K);
   for N := 1 to QtdSec do PegaSecundaria(N, Reg^, K);
 
+  if not ArrumaTroca then
+  begin
+    Desiste(Erro);
+    Exit;
+  end;
   if not Dados.Abre(Nome + '.DAT', TamReg, PagDados) then
   begin
     Desiste(Dados.Erro);
@@ -405,46 +434,130 @@ begin
   TerminaLote := Erro = 0;
 end;
 
-{ No proprio arquivo: os que valem descem para ocupar os buracos, e o fim e
-  cortado. Uma queda no meio deixa registros em dobro, nunca de menos, e o
-  indice marcado; Reindexa tira os dobrados }
+{ Os que valem vao, em sequencia, para um arquivo novo (.NOV). So com ele
+  inteiro no disco, e com o indice ja marcado, os nomes sao trocados. Ate a
+  troca terminar, o original fica intacto: numa queda, ArrumaTroca volta a ele
+  na proxima abertura, e basta compactar de novo. Disco cheio so custa o .NOV.
+  Precisa de espaco livre para os registros que valem }
 function TTabela.Compacta: Boolean;
 var
-  Pos, Destino: LongInt;
+  Total, Ficam: LongInt;
+  Codigo: Integer;
 begin
   Compacta := False;
   Retirados := 0;
-  PrecisaReindexar := True;
-  if not Indice.ComecaLote(True) then
+  if not ArrumaTroca then Exit;
+  Total := Dados.NumPaginas;
+  if not CopiaValidos(Nome + '.NOV', Ficam) then
   begin
-    Erro := Indice.Erro;
+    Codigo := Erro;
+    if ApagaArq(Nome + '.NOV') <> 0 then;
+    Erro := Codigo;
     Exit;
   end;
+
+  { os dados vao mudar: o indice fica marcado, em disco, ate Reindexa }
+  PrecisaReindexar := True;
+  if not Indice.ComecaLote(True) then Codigo := Indice.Erro
+  else
+  begin
+    if Dados.Suspende then Codigo := Troca else Codigo := Dados.Erro;
+    if Codigo <> 0 then
+      if ArrumaTroca then;          { volta ao original }
+    if not Dados.Retoma(Nome + '.DAT') then
+      if Codigo = 0 then Codigo := Dados.Erro;
+  end;
+  if Codigo <> 0 then
+  begin
+    if ApagaArq(Nome + '.NOV') <> 0 then;
+    Erro := Codigo;
+    Exit;
+  end;
+  Retirados := Total - Ficam;
+  Compacta := Reindexa;
+end;
+
+{ Os registros que valem, em sequencia, no arquivo Novo, que vai inteiro para
+  o disco antes de fechar }
+function TTabela.CopiaValidos(Novo: string; var Ficam: LongInt): Boolean;
+var
+  F: file;
+  Pos: LongInt;
+  Escritos: Word;
+begin
+  Ficam := 0;
+  Assign(F, Novo);
+  Rewrite(F, TamReg);
+  Erro := IOResult;
   Pos := 0;
-  Destino := 0;
-  Erro := 0;
-  Dados.Sincrono := False;
-  while (Pos < Dados.NumPaginas) and (Erro = 0) do
+  while (Erro = 0) and (Pos < Dados.NumPaginas) do
   begin
     if LePos(Pos, Reg^) then
       if Vale(Reg^) then
       begin
-        if Destino < Pos then
-          if GravaPos(Destino, Reg^) then;
-        Inc(Destino);
+        BlockWrite(F, Reg^, 1, Escritos);
+        Erro := IOResult;
+        if (Erro = 0) and (Escritos <> 1) then Erro := ErIncompleto;
+        Inc(Ficam);
       end;
     Inc(Pos);
   end;
-  Dados.Sincrono := True;
-  if Erro <> 0 then Exit;
-  { so corta depois que as copias estao no disco }
-  if not (Dados.Sincroniza and Dados.Trunca(Destino)) then
+  if Erro = 0 then Erro := ForcaDisco(F);
+  if Erro = 0 then
   begin
-    Erro := Dados.Erro;
-    Exit;
+    Close(F);
+    Erro := IOResult;
+  end
+  else
+  begin
+    Close(F);
+    if IOResult <> 0 then;
   end;
-  Retirados := Pos - Destino;
-  Compacta := Reindexa;
+  CopiaValidos := Erro = 0;
+end;
+
+{ .DAT vira .ANT, .NOV vira .DAT, e o .ANT sai. Cada passo vai para o disco
+  antes do seguinte. Devolve 0 ou o codigo de erro }
+function TTabela.Troca: Integer;
+var
+  E: Integer;
+begin
+  E := Renomeia(Nome + '.DAT', Nome + '.ANT');
+  EsvaziaBuffers;
+  if E = 0 then
+  begin
+    E := Renomeia(Nome + '.NOV', Nome + '.DAT');
+    EsvaziaBuffers;
+  end;
+  if E = 0 then
+  begin
+    E := ApagaArq(Nome + '.ANT');
+    EsvaziaBuffers;
+  end;
+  Troca := E;
+end;
+
+{ O que sobra de uma compactacao interrompida. Nada e aproveitado do meio:
+  sem o .DAT, o original volta do .ANT; com ele, a troca tinha terminado e o
+  .ANT sai. O .NOV e sempre descartado }
+function TTabela.ArrumaTroca: Boolean;
+var
+  E: Integer;
+begin
+  E := 0;
+  if Existe(Nome + '.ANT') then
+  begin
+    if Existe(Nome + '.DAT') then E := ApagaArq(Nome + '.ANT')
+    else E := Renomeia(Nome + '.ANT', Nome + '.DAT');
+    EsvaziaBuffers;
+  end;
+  if (E = 0) and Existe(Nome + '.NOV') then
+  begin
+    E := ApagaArq(Nome + '.NOV');
+    EsvaziaBuffers;
+  end;
+  Erro := E;
+  ArrumaTroca := E = 0;
 end;
 
 { ---------------- interno ---------------- }

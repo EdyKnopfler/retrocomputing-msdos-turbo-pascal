@@ -137,7 +137,9 @@ Já os disquetes não são salvos: o que for gravado neles só fica se você bai
   | `FP202610.TXT` | Faturamento por produto, do maior para o menor |
   | `FC202610.TXT` | Faturamento por cliente, do maior para o menor |
 
-- **Manutenção:** retira os excluídos e refaz os índices.
+- **Manutenção:** retira os excluídos e refaz os índices. Precisa de espaço livre no disco do
+  tamanho do maior cadastro; se faltar, ou se a luz cair no meio, nada se perde: basta rodar de
+  novo.
 
 A configuração fica em `C:\LOJINHA\LOJINHA.CFG`:
 

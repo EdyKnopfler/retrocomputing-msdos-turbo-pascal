@@ -4,7 +4,7 @@ program T_BPTree;
   Paginas pequenas de proposito: poucas chaves ja dao varios niveis. }
 {$I-}
 
-uses Maquina, Dos, Testes, Chaves, RBTree, Disco, Cache, Collate, BPTree;
+uses Maquina, Testes, Queda, Chaves, RBTree, Disco, Cache, Collate, BPTree;
 
 const
   Nome1 = Raiz + 'T_BPT1.TMP';
@@ -199,51 +199,6 @@ begin
       Defeito := 'pagina esquecida presa';
   ConfereTxt(Onde, '', Defeito);
 end;
-
-{$IFNDEF FPC}
-{ ---- simulacao de queda: as gravacoes do DOS passam a falhar ---- }
-
-var
-  Desvio: array[0..39] of Byte;     { rotina no lugar do INT 21h }
-  Antigo: Pointer;
-
-{ Deixa passar N gravacoes (funcao 40h) e recusa as seguintes }
-procedure ComecaQueda(N: Word);
-const
-  Codigo: array[0..31] of Byte = (
-    $80, $FC, $40,                  {  0 cmp ah,40h           }
-    $75, $0D,                       {  3 jne 18               }
-    $2E, $83, $3E, 0, 0, 0,         {  5 cmp cs:[Resta],0     }
-    $74, $0A,                       { 11 je 23                }
-    $2E, $FF, $0E, 0, 0,            { 13 dec cs:[Resta]       }
-    $EA, 0, 0, 0, 0,                { 18 jmp far antigo       }
-    $B8, $05, $00,                  { 23 mov ax,5             }
-    $FB, $F9,                       { 26 sti; stc             }
-    $CA, $02, $00,                  { 28 retf 2, com carry    }
-    0);
-var
-  R: Word;
-begin
-  Move(Codigo, Desvio, SizeOf(Codigo));
-  R := Ofs(Desvio) + 36;            { Resta fica no fim do vetor }
-  Move(R, Desvio[8], 2);
-  Move(R, Desvio[16], 2);
-  GetIntVec($21, Antigo);
-  Move(Antigo, Desvio[19], 4);
-  Move(N, Desvio[36], 2);
-  SetIntVec($21, @Desvio);
-end;
-
-{ Devolve quantas ainda passariam }
-function TerminaQueda: Word;
-var
-  R: Word;
-begin
-  SetIntVec($21, Antigo);
-  Move(Desvio[36], R, 2);
-  TerminaQueda := R;
-end;
-{$ENDIF}
 
 { Toda pagina no cache e identica a que esta no disco }
 procedure IgualAoDisco(var T: TIndice; Nome: string);

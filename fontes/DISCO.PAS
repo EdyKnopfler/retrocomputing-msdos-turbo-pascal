@@ -10,6 +10,11 @@ interface
   Devolve 0 ou o codigo de erro do DOS. }
 function ForcaDisco(var F): Integer;
 
+{ Tudo o que o DOS guarda nos buffers vai para o disco, inclusive o
+  diretorio: depois de renomear ou apagar, a mudanca ja esta gravada.
+  No Free Pascal nao faz nada }
+procedure EsvaziaBuffers;
+
 {$IFNDEF FPC}
 { As duas formas usadas por ForcaDisco. Commit exige DOS 3.30 }
 function ForcaPorCommit(var F): Integer;
@@ -26,6 +31,10 @@ function ForcaDisco(var F): Integer;
 begin
   if fpFSync(FileRec(F).Handle) = 0 then ForcaDisco := 0
   else ForcaDisco := fpGetErrno;
+end;
+
+procedure EsvaziaBuffers;
+begin
 end;
 
 {$ELSE}
@@ -72,6 +81,14 @@ begin
   V := DosVersion;                  { principal no byte baixo }
   if Lo(V) * 256 + Hi(V) >= $031E then ForcaDisco := ForcaPorCommit(F)
   else ForcaDisco := ForcaPorDup(F);
+end;
+
+procedure EsvaziaBuffers;           { INT 21h, funcao 0Dh }
+var
+  R: Registers;
+begin
+  R.AH := $0D;
+  MsDos(R);
 end;
 
 {$ENDIF}

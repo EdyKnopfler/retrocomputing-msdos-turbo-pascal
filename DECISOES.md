@@ -164,8 +164,19 @@ principalmente mover registros e calcular posições.
 - `Reindexa` vai do fim para o começo: havendo chave repetida, vale o registro mais novo,
   e o outro é marcado excluído.
 - Espaço de excluídos volta só com `Compacta` (decisão do usuário: custo jogado para fora
-  do expediente, como na época). Trabalha no próprio arquivo e reindexa em seguida; queda
-  no meio deixa registros em dobro, nunca de menos, e o índice marcado.
+  do expediente, como na época). Copia os que valem para um `.NOV` e o força ao disco; só
+  então marca o índice e troca os nomes (`.DAT` vira `.ANT`, `.NOV` vira `.DAT`, `.ANT` sai),
+  esvaziando os buffers do DOS a cada passo; depois reindexa. Precisa de espaço livre para
+  os registros que valem; disco cheio só custa o `.NOV`.
+- Queda na compactação (princípio do usuário): guardar o original e recomeçar do zero, nunca
+  retomar do meio. A `Abre` arruma as sobras: sem `.DAT`, o `.ANT` volta a ser ele; com ele,
+  o `.ANT` sai; o `.NOV` é sempre apagado.
+- A primeira versão, escolha do Claude, compactava no próprio arquivo com gravação adiada. O
+  cache gravava as páginas pendentes fora de ordem, e uma queda podia perder registros: o
+  `T_TABELA` reproduziu no 286 (14 de 55 quedas, com um excluído no começo do arquivo).
+- `testes/QUEDA.PAS`: a queda simulada, agora uma unit, recusa as gravações (40h), exclusões
+  (41h) e trocas de nome (56h) a partir da N-ésima. O `T_TABELA` compacta com a luz caindo
+  em cada uma delas.
 - Índices secundários (até 8, `.IX1` em diante, com repetição): a subclasse declara cada um
   com `Secundario` no construtor e tira a chave em `PegaSecundaria`. Declarar um novo em
   tabela que já tem dados só exige reindexar.

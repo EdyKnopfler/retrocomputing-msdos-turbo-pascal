@@ -96,6 +96,13 @@ type
       memoria. False = ha pagina presa ou erro no disco }
     function Trunca(N: LongInt): Boolean;
 
+    { Para trocar o arquivo por baixo, como na compactacao: Suspende grava o
+      que falta, devolve a memoria das paginas e fecha o arquivo; Retoma abre
+      de novo pelo nome, sem criar. Entre os dois, nada mais funciona.
+      False = ha pagina presa ou erro no disco }
+    function Suspende: Boolean;
+    function Retoma(Nome: string): Boolean;
+
     function NaMemoria(Num: LongInt): Boolean;
     procedure ZeraEstatisticas;
     function Sugestao: TSugestao;
@@ -460,6 +467,34 @@ begin
   NumPaginas := N;
   for i := 0 to MaxPaginas - 1 do Descartadas^[i] := -1;
   Trunca := True;
+end;
+
+function TCache.Suspende: Boolean;
+begin
+  Suspende := False;
+  Erro := 0;
+  if not Descarta then
+  begin
+    if Erro = 0 then Erro := ErTudoPreso;
+    Exit;
+  end;
+  Close(Arq);
+  Erro := IOResult;
+  Suspende := Erro = 0;
+end;
+
+{ Se falhar, o arquivo fica fechado e sem paginas: as buscas dao erro, e
+  Fecha continua valendo }
+function TCache.Retoma(Nome: string): Boolean;
+var
+  i: Word;
+begin
+  Assign(Arq, Nome);
+  Reset(Arq, TamPagina);
+  Erro := IOResult;
+  if Erro = 0 then NumPaginas := FileSize(Arq) else NumPaginas := 0;
+  for i := 0 to MaxPaginas - 1 do Descartadas^[i] := -1;
+  Retoma := Erro = 0;
 end;
 
 { Nunca encheu: sobra. Muitas paginas recem-descartadas voltando: um cache
