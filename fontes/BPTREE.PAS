@@ -155,7 +155,7 @@ uses Chaves;
 const
   Folha = 1;
   Interno = 2;
-  TamNodo = 8;                      { SizeOf(TNodo) }
+  TamNodo = SizeOf(TNodo);
 
 type
   TAssinatura = array[1..4] of Char;

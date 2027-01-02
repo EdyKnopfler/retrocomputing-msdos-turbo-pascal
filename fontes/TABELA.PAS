@@ -415,7 +415,7 @@ begin
   for N := 1 to QtdSec do
     if Erro = 0 then
       if not Sec[N]^.ComecaLote(False) then Erro := Sec[N]^.Erro;
-  Dados.Sincrono := Erro <> 0;
+  if Erro = 0 then Dados.Sincrono := False;
   ComecaLote := Erro = 0;
 end;
 

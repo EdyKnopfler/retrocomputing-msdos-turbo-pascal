@@ -358,7 +358,6 @@ end;
 procedure Cadastro;
 var
   C: TCliente;
-  X: TCpf;
 begin
   Cria;
   Confere('insere', Poe(10));
@@ -625,12 +624,12 @@ begin
     Close(F);
     Cli.Inicia;
     Confere(Descricao + ': abre', Cli.Abre);
-    ComecaQueda(N);
+    FaltaLuzDepois(N);
     Compactou := Cli.Compacta;
     { a maquina morre: fecha com as gravacoes ainda recusadas, e so vale o
       que chegou ao DOS }
     if Cli.Fecha then;
-    if TerminaQueda = 0 then;
+    if VoltaLuz = 0 then;
     Cli.Inicia;
     Confere(Descricao + ': reabre', Cli.Abre);
     if Cli.PrecisaReindexar then Confere(Descricao + ': reindexa', Cli.Reindexa);

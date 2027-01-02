@@ -124,7 +124,7 @@ type
   PPQuadro = ^PQuadro;
 
 const
-  TamCabecalho = 10;                { TQuadro sem os Dados }
+  TamCabecalho = SizeOf(TQuadro) - SizeOf(TPagina);   { sem os Dados }
   { Memoria que QuadroNovo exige alem do quadro: garante que a red-black
     consiga o proximo bloco de nos }
   FolgaArvore = 1040;

@@ -19,7 +19,7 @@ var
   Semente: LongInt;
   Defeito: string[60];              { usados por Verifica }
   NivelFolha: Integer;
-  Contadas, UltimaChave, FolhaAnterior, Nos: LongInt;
+  Contadas, FolhaAnterior, Nos: LongInt;
 
 { ---------------- apoio ---------------- }
 
@@ -181,7 +181,6 @@ end;
 
 procedure Verifica(var T: TIndice; Onde: string; Qtd: LongInt);
 var
-  P: PPagina;
   i: Word;
 begin
   Defeito := '';
@@ -554,9 +553,9 @@ begin
   Marcadas := 0;
   repeat
     Base := PreparaCascata(Menor);
-    ComecaQueda(N);
+    FaltaLuzDepois(N);
     Inseriu := Poe(A, 5);
-    Passou := TerminaQueda;
+    Passou := VoltaLuz;
     { a maquina morre: so vale o que esta no disco }
     if A.Paginas.Fecha then;
     Confere('reabre', A.Abre(Nome1, 2, 26, 8));
@@ -616,9 +615,9 @@ begin
   N := 0;
   repeat
     Base := PreparaCascata(Menor);
-    ComecaQueda(N);
+    FaltaLuzDepois(N);
     Inseriu := Poe(A, 5);
-    if TerminaQueda = 0 then;
+    if VoltaLuz = 0 then;
     if Inseriu then Verifica(A, 'completa', Base + 1)
     else
     begin

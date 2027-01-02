@@ -480,7 +480,6 @@ var
   i: Integer;
   D: TDia;
   R: TItemVenda;
-  F: file;
 begin
   Abre;
   Rel.Data := '20261130';

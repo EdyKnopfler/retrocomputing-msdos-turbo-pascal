@@ -90,15 +90,13 @@ end;
 
 { Confere todas as regras da arvore }
 procedure Verifica(var T: TArvore; Onde: string);
-var
-  P: Integer;
 begin
   Defeito := '';
   Anterior := -1;
   Contados := 0;
   if T.Raiz <> nil then
     if T.Raiz^.Vermelho then Defeito := 'raiz vermelha';
-  P := Pretos(T, T.Raiz, nil);
+  if Pretos(T, T.Raiz, nil) = 0 then;      { so pelo Defeito }
   if Contados <> T.Qtd then Defeito := 'Qtd nao bate com os nos';
   ConfereTxt(Onde, '', Defeito);
 end;
