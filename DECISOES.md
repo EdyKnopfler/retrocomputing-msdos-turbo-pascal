@@ -177,6 +177,16 @@ principalmente mover registros e calcular posições.
 - `testes/QUEDA.PAS`: a queda simulada, agora uma unit, recusa as gravações (40h), exclusões
   (41h) e trocas de nome (56h) a partir da N-ésima. O `T_TABELA` compacta com a luz caindo
   em cada uma delas.
+- Melhoria sugerida, não feita (o usuário não quer refinar tanto o projeto): registro gravado
+  pela metade. No `.DAT`, um registro cujo tamanho não divide 512 pode atravessar a divisa de
+  dois setores; o *commit* do DOS grava os dois um depois do outro, e uma queda entre eles
+  deixa metade nova e metade velha. O pior caso é o `TDia` (21 bytes, regravado a cada venda):
+  na posição 48 o corte cai no meio do `Total`, e o dia pode somar a venda duas vezes ou
+  perdê-la, sem aviso. Em clientes (225) e produtos (69), mistura campos e pode criar uma chave
+  que nunca existiu. Correção: a `TTabela` arredonda a página do `.DAT` para a potência de 2
+  seguinte (32, 128 e 256 bytes), com enchimento zero, como a B+Tree já faz com os 512 bytes;
+  os tipos dos registros não mudam. Teste: nenhuma posição atravessa setor (roda no Linux). O
+  formato muda, então uma base antiga tem de ser semeada de novo.
 - Índices secundários (até 8, `.IX1` em diante, com repetição): a subclasse declara cada um
   com `Secundario` no construtor e tira a chave em `PegaSecundaria`. Declarar um novo em
   tabela que já tem dados só exige reindexar.

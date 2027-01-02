@@ -327,3 +327,5 @@ fins de arquivo e demonstração. Este repositório não as distribui. A página
 buscam no repositório do PCjs.
 
 O DOS e o Turbo Pascal também são de terceiros e ficam por conta de cada um.
+
+O código deste repositório está sob a licença MIT (arquivo `LICENSE`).
